@@ -1,16 +1,34 @@
-const CACHE_NAME = 'apex-velocity-v3-broadcast';
+const CACHE_NAME = 'apex-velocity-v4-1-studio-killer';
 const ASSETS = [
   './',
   './index.html',
   './game.js',
   './three_with_gltf.min.js',
   './manifest.webmanifest',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/apple-touch-icon.png',
+  './assets/hero_car.jpg',
+  './assets/spectators_crowd.jpg',
+  './assets/skyscraper_glass.jpg',
+  './assets/fire_explosion.png',
+  './assets/smoke_cloud.png',
+  './assets/carbon_weave.jpg',
+  './assets/landmark_castle.png',
+  './assets/landmark_pagoda.png',
+  './assets/landmark_pyramid.png',
   './audio/comm_start.mp3',
   './audio/comm_overtake.mp3',
   './audio/comm_nitro.mp3',
   './audio/comm_lead.mp3',
   './audio/comm_radio.mp3',
-  './audio/comm_close.mp3'
+  './audio/comm_close.mp3',
+  './audio/comm_crash.mp3',
+  './audio/comm_spinout.mp3',
+  './audio/comm_fog.mp3',
+  './audio/comm_castle.mp3',
+  './audio/comm_lap_final.mp3',
+  './audio/comm_pit_tire.mp3'
 ];
 
 self.addEventListener('install', (e) => {
