@@ -128,6 +128,18 @@
       letter-spacing: 1px; color: rgba(180,225,255,0.75); text-shadow: 0 1px 4px #000;
       pointer-events: none;
     }
+    /* In 1st-Person Cockpit: hide small wheel completely & make big cockpit wheel itself draggable! */
+    #wheel-pad.cockpit-mode {
+      width: min(330px, 44vw);
+      height: min(240px, 34vh);
+      bottom: 0;
+      border-radius: 50% 50% 0 0;
+      background: transparent;
+    }
+    #wheel-pad.cockpit-mode #touch-wheel-img,
+    #wheel-pad.cockpit-mode .wheel-hint {
+      display: none !important;
+    }
 
     .gauge-cluster-wrap {
       display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
@@ -361,8 +373,8 @@
     </div>
   </div>
 
-  <script src="./three_with_gltf.min.js?v=7.0"></script>
-  <script src="./game.js?v=7.0"></script>
+  <script src="./three_with_gltf.min.js?v=7.5"></script>
+  <script src="./game.js?v=7.5"></script>
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });

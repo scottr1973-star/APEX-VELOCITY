@@ -1,15 +1,17 @@
-const CACHE_NAME = 'apex-velocity-v7-0-real-3d-photoreal';
+const CACHE_NAME = 'apex-velocity-v7-5-skins-cockpit-guns';
 const ASSETS = [
   './',
   './index.html',
-  './game.js?v=6.0',
-  './three_with_gltf.min.js?v=6.0',
+  './game.js?v=7.5',
+  './three_with_gltf.min.js?v=7.5',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',
   './assets/hero_car.jpg',
   './assets/cockpit_interior.png',
+  './assets/cockpit_interior_nowheel.png',
+  './assets/wheel_big_death.png',
   './assets/cockpit_death.png',
   './assets/steering_wheel_ui.png',
   './assets/car_player.png',

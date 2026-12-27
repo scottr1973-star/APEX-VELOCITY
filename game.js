@@ -160,7 +160,15 @@
   const cockpitImg = new Image();
   let cockpitImgReady = false;
   cockpitImg.onload = () => { cockpitImgReady = true; };
-  cockpitImg.src = './assets/cockpit_interior.png';
+  cockpitImg.src = './assets/cockpit_interior_nowheel.png';
+  const bigRaceWheelImg = new Image();
+  let bigRaceWheelReady = false;
+  bigRaceWheelImg.onload = () => { bigRaceWheelReady = true; };
+  bigRaceWheelImg.src = './assets/steering_wheel_ui.png';
+  const bigDeathWheelImg = new Image();
+  let bigDeathWheelReady = false;
+  bigDeathWheelImg.onload = () => { bigDeathWheelReady = true; };
+  bigDeathWheelImg.src = './assets/wheel_big_death.png';
   const cockpitDeathImg = new Image();
   let cockpitDeathReady = false;
   cockpitDeathImg.onload = () => { cockpitDeathReady = true; };
@@ -1111,16 +1119,176 @@
   });
 
   // ── 100% Real Sculpted 3D Photorealistic Hypercars & Armored War-Rigs ─────
+  function makeCarLiveryTex(paintHex, accentHex, raceNum, sponsor, isDeath) {
+    const c = document.createElement('canvas');
+    c.width = 1024; c.height = 1024;
+    const ctx = c.getContext('2d');
+    const hexStr = (h) => '#' + (h & 0xffffff).toString(16).padStart(6, '0');
+    const baseCol = hexStr(paintHex);
+    const accCol = hexStr(accentHex);
+
+    const grad = ctx.createLinearGradient(0, 0, 0, 1024);
+    if (isDeath) {
+      grad.addColorStop(0, '#2a2724');
+      grad.addColorStop(0.5, baseCol);
+      grad.addColorStop(1, '#1c1917');
+    } else {
+      grad.addColorStop(0, baseCol);
+      grad.addColorStop(0.48, baseCol);
+      grad.addColorStop(1, '#11151e');
+    }
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 1024, 1024);
+
+    if (isDeath) {
+      for (let i = 0; i < 420; i++) {
+        const rx = Math.random() * 1024, ry = Math.random() * 1024, rr = 12 + Math.random() * 48;
+        ctx.fillStyle = i % 3 === 0 ? 'rgba(138, 62, 22, 0.16)' : (i % 3 === 1 ? 'rgba(18, 16, 15, 0.22)' : 'rgba(165, 118, 62, 0.10)');
+        ctx.beginPath(); ctx.arc(rx, ry, rr, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.strokeStyle = 'rgba(10, 9, 8, 0.85)';
+      ctx.lineWidth = 4;
+      for (let y = 128; y < 1024; y += 160) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(1024, y); ctx.stroke();
+      }
+      for (let x = 128; x < 1024; x += 128) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 1024); ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(215, 205, 190, 0.72)';
+      for (let y = 128; y < 1024; y += 160) {
+        for (let x = 18; x < 1024; x += 28) {
+          ctx.beginPath(); ctx.arc(x, y - 9, 3.2, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(x, y + 9, 3.2, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      ctx.fillStyle = 'rgba(20, 20, 22, 0.82)';
+      ctx.fillRect(190, 0, 132, 1024);
+      const drawHazardBand = (bx, by, bw, bh) => {
+        ctx.save();
+        ctx.beginPath(); ctx.rect(bx, by, bw, bh); ctx.clip();
+        ctx.fillStyle = '#d99a1e';
+        ctx.fillRect(bx, by, bw, bh);
+        ctx.fillStyle = '#141414';
+        for (let s = -bh; s < bw + bh; s += 38) {
+          ctx.beginPath();
+          ctx.moveTo(bx + s, by); ctx.lineTo(bx + s + 19, by);
+          ctx.lineTo(bx + s + 19 - bh * 0.7, by + bh); ctx.lineTo(bx + s - bh * 0.7, by + bh);
+          ctx.closePath(); ctx.fill();
+        }
+        ctx.restore();
+      };
+      drawHazardBand(30, 145, 452, 56);
+      drawHazardBand(30, 815, 452, 52);
+      drawHazardBand(525, 620, 485, 64);
+
+      ctx.fillStyle = '#f0dec0';
+      ctx.font = '900 108px Impact, Arial Black, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(raceNum, 256, 460);
+      ctx.fillText(raceNum, 768, 390);
+      ctx.fillStyle = '#e89b24';
+      ctx.font = '900 44px Impact, Arial Black, sans-serif';
+      ctx.fillText('INTERCEPTOR', 768, 535);
+      ctx.strokeStyle = 'rgba(230, 225, 215, 0.35)';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 65; i++) {
+        const sx = Math.random() * 1024, sy = Math.random() * 1024;
+        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + (Math.random() - 0.5) * 90, sy + (Math.random() - 0.5) * 35); ctx.stroke();
+      }
+    } else {
+      const gloss = ctx.createLinearGradient(0, 0, 512, 1024);
+      gloss.addColorStop(0, 'rgba(255,255,255,0.14)');
+      gloss.addColorStop(0.5, 'rgba(255,255,255,0.0)');
+      gloss.addColorStop(1, 'rgba(0,0,0,0.18)');
+      ctx.fillStyle = gloss;
+      ctx.fillRect(0, 0, 1024, 1024);
+
+      ctx.fillStyle = '#151820';
+      ctx.fillRect(172, 110, 168, 290);
+      ctx.fillRect(160, 620, 192, 310);
+      ctx.strokeStyle = 'rgba(130, 145, 168, 0.22)';
+      ctx.lineWidth = 3;
+      for (let d = -300; d < 400; d += 12) {
+        ctx.beginPath(); ctx.moveTo(160, 620 + d); ctx.lineTo(352, 620 + d + 120); ctx.stroke();
+      }
+      ctx.fillStyle = '#080a0f';
+      for (let sy = 655; sy < 885; sy += 28) {
+        ctx.fillRect(184, sy, 144, 12);
+      }
+
+      ctx.fillStyle = '#f6f8fc';
+      ctx.fillRect(198, 0, 42, 1024);
+      ctx.fillRect(272, 0, 42, 1024);
+      ctx.fillStyle = accCol;
+      ctx.fillRect(184, 0, 10, 1024);
+      ctx.fillRect(318, 0, 10, 1024);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(256, 305, 86, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#11151d'; ctx.lineWidth = 8; ctx.stroke();
+      ctx.fillStyle = '#0e1118';
+      ctx.font = '900 96px Arial Black, Segoe UI, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(raceNum, 256, 312);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 40px Arial Black, sans-serif';
+      ctx.fillText(sponsor, 256, 130);
+      ctx.fillStyle = accCol;
+      ctx.font = '900 34px Arial Black, sans-serif';
+      ctx.fillText('APEX GT', 256, 950);
+
+      ctx.strokeStyle = 'rgba(10, 12, 18, 0.55)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(58, 95, 396, 320);
+      ctx.strokeRect(72, 580, 368, 360);
+
+      ctx.fillStyle = '#141820';
+      ctx.fillRect(512, 740, 512, 284);
+      ctx.fillStyle = '#f4f7fc';
+      ctx.beginPath();
+      ctx.moveTo(512, 650); ctx.lineTo(1024, 330); ctx.lineTo(1024, 435); ctx.lineTo(512, 740);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = accCol;
+      ctx.beginPath();
+      ctx.moveTo(512, 605); ctx.lineTo(1024, 285); ctx.lineTo(1024, 330); ctx.lineTo(512, 650);
+      ctx.closePath(); ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(768, 455, 102, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#11151d'; ctx.lineWidth = 9; ctx.stroke();
+      ctx.fillStyle = '#0e1118';
+      ctx.font = '900 112px Arial Black, Segoe UI, sans-serif';
+      ctx.fillText(raceNum, 768, 463);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 46px Arial Black, sans-serif';
+      ctx.fillText(sponsor, 768, 845);
+      ctx.fillStyle = accCol;
+      ctx.font = '900 32px Arial Black, sans-serif';
+      ctx.fillText('TURBO V12', 768, 225);
+
+      ctx.strokeStyle = 'rgba(10, 12, 18, 0.55)';
+      ctx.lineWidth = 3.5;
+      ctx.strokeRect(640, 250, 255, 480);
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.anisotropy = 8;
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    return tex;
+  }
+
   function makeSculptedCarBodyGeo(carW, carLen) {
-    // Sleek aerodynamic exotic supercar side-profile silhouette extruded across car width with smooth bevels!
     const s = new THREE.Shape();
-    s.moveTo(-carLen * 0.50, 0.18); // front low splitter
-    s.lineTo(-carLen * 0.46, 0.44); // aggressive nose
-    s.lineTo(-carLen * 0.22, 0.62); // front fender arch
-    s.lineTo(-carLen * 0.05, 0.66); // hood cowl
-    s.lineTo(carLen * 0.32, 0.72);  // sculpted mid-engine deck
-    s.lineTo(carLen * 0.49, 0.68);  // rear deck lip
-    s.lineTo(carLen * 0.50, 0.24);  // rear diffuser
+    s.moveTo(-carLen * 0.50, 0.18);
+    s.lineTo(-carLen * 0.46, 0.44);
+    s.lineTo(-carLen * 0.22, 0.62);
+    s.lineTo(-carLen * 0.05, 0.66);
+    s.lineTo(carLen * 0.32, 0.72);
+    s.lineTo(carLen * 0.49, 0.68);
+    s.lineTo(carLen * 0.50, 0.24);
     s.lineTo(-carLen * 0.50, 0.18);
     const geo = new THREE.ExtrudeGeometry(s, {
       depth: carW * 0.82,
@@ -1131,17 +1299,35 @@
       bevelThickness: 0.14
     });
     geo.translate(0, 0, -carW * 0.41);
-    geo.rotateY(Math.PI / 2); // align length along Z axis (-Z forward, +Z rear)
+    geo.rotateY(Math.PI / 2);
     geo.computeVertexNormals();
+
+    const pos = geo.attributes.position;
+    const norm = geo.attributes.normal;
+    const uv = geo.attributes.uv;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+      const nx = Math.abs(norm.getX(i)), ny = Math.abs(norm.getY(i)), nz = Math.abs(norm.getZ(i));
+      if (nx > ny * 1.08 && nx > nz) {
+        const uSide = 0.52 + Math.max(0, Math.min(1, (z / carLen) + 0.5)) * 0.46;
+        const vSide = 0.04 + Math.max(0, Math.min(1, (y - 0.12) / 0.72)) * 0.92;
+        uv.setXY(i, uSide, vSide);
+      } else {
+        const uTop = 0.02 + Math.max(0, Math.min(1, (x / carW) + 0.5)) * 0.46;
+        const vTop = 0.02 + Math.max(0, Math.min(1, 1.0 - ((z / carLen) + 0.5))) * 0.96;
+        uv.setXY(i, uTop, vTop);
+      }
+    }
+    uv.needsUpdate = true;
     return geo;
   }
 
   function makeCanopyGeo(carW, carLen) {
     const s = new THREE.Shape();
     s.moveTo(-carLen * 0.20, 0.62);
-    s.lineTo(-carLen * 0.02, 1.06); // swept raked windshield
-    s.lineTo(carLen * 0.18, 1.04);  // low exotic roofline
-    s.lineTo(carLen * 0.36, 0.68);  // fastback engine cover
+    s.lineTo(-carLen * 0.02, 1.06);
+    s.lineTo(carLen * 0.18, 1.04);
+    s.lineTo(carLen * 0.36, 0.68);
     s.lineTo(-carLen * 0.20, 0.62);
     const geo = new THREE.ExtrudeGeometry(s, {
       depth: carW * 0.56,
@@ -1157,13 +1343,32 @@
     return geo;
   }
 
+  const LIVERY_PROFILES = [
+    { accent: 0xffd024, num: '07', sponsor: 'VELOX',   rust: 0x6e472b, warNum: 'X7' },
+    { accent: 0x181c24, num: '14', sponsor: 'SOLARIS', rust: 0x3a3d42, warNum: 'K9' },
+    { accent: 0xffffff, num: '22', sponsor: 'KINETIC', rust: 0x7c3a20, warNum: 'M4' },
+    { accent: 0xff2a38, num: '44', sponsor: 'MONZA',   rust: 0x524634, warNum: 'R2' },
+    { accent: 0x00f0ff, num: '77', sponsor: 'NITRO',   rust: 0x5e3022, warNum: 'F6' },
+    { accent: 0xffe23b, num: '88', sponsor: 'TURBO',   rust: 0x2f3338, warNum: 'D9' },
+    { accent: 0xff5a1f, num: '99', sponsor: 'GT-R',    rust: 0x6b4b2a, warNum: 'W1' }
+  ];
+
   function createHypercar(paintHex, isPlayer = false, rivalIdx = 0) {
     const group = new THREE.Group();
     const carW = isPlayer ? 2.42 : 2.34;
     const carLen = isPlayer ? 4.65 : 4.50;
+    const prof = isPlayer
+      ? { accent: 0xffd22e, num: '01', sponsor: 'APEX', rust: 0x282b30, warNum: 'V8' }
+      : LIVERY_PROFILES[rivalIdx % LIVERY_PROFILES.length];
+
+    const raceLiveryTex = makeCarLiveryTex(paintHex, prof.accent, prof.num, prof.sponsor, false);
+    const deathLiveryTex = makeCarLiveryTex(prof.rust, 0xd99a1e, prof.warNum, 'FURY', true);
 
     const bodyPaintMat = new THREE.MeshStandardMaterial({
-      color: paintHex, metalness: 0.84, roughness: 0.16, envMapIntensity: 2.2
+      map: raceLiveryTex, color: 0xffffff, metalness: 0.72, roughness: 0.22, envMapIntensity: 2.0
+    });
+    const accentTrimMat = new THREE.MeshStandardMaterial({
+      color: paintHex, metalness: 0.84, roughness: 0.18, envMapIntensity: 2.0
     });
     const carbonMat = new THREE.MeshStandardMaterial({
       map: carbonWeaveTex, color: 0x262c36, metalness: 0.62, roughness: 0.28
@@ -1176,7 +1381,6 @@
     const rimMat = new THREE.MeshStandardMaterial({ color: 0xd0d8e4, metalness: 0.92, roughness: 0.18 });
     const caliperMat = new THREE.MeshBasicMaterial({ color: 0xff2218 });
 
-    // Main sculpted beveled 3D aerodynamic body & smoked-glass canopy
     const bodyMesh = new THREE.Mesh(makeSculptedCarBodyGeo(carW, carLen), bodyPaintMat);
     bodyMesh.position.set(0, 0.06, -carLen * 0.35);
     group.add(bodyMesh);
@@ -1185,7 +1389,6 @@
     canopyMesh.position.set(0, 0.06, -carLen * 0.35);
     group.add(canopyMesh);
 
-    // Carbon-fiber lower side skirts, front splitter & rear diffuser
     const splitter = new THREE.Mesh(new THREE.BoxGeometry(carW * 0.98, 0.09, carLen * 1.02), carbonMat);
     splitter.position.set(0, 0.20, -carLen * 0.35);
     group.add(splitter);
@@ -1194,17 +1397,15 @@
     diffuser.position.set(0, 0.30, carLen * 0.15);
     group.add(diffuser);
 
-    // Sculpted side air-intake scoops
     [-1, 1].forEach((side) => {
       const intake = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.32, 1.25), carbonMat);
       intake.position.set(side * (carW * 0.49), 0.56, -carLen * 0.22);
       group.add(intake);
-      const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.11, 0.18), bodyPaintMat);
+      const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.11, 0.18), accentTrimMat);
       mirror.position.set(side * (carW * 0.52), 0.90, -carLen * 0.46);
       group.add(mirror);
     });
 
-    // Swan-neck carbon-fiber GT rear wing + dual uprights
     const wingBlade = new THREE.Mesh(new THREE.BoxGeometry(carW * 1.04, 0.07, 0.44), carbonMat);
     wingBlade.position.set(0, 1.22, carLen * 0.12);
     wingBlade.rotation.x = 0.08;
@@ -1215,12 +1416,11 @@
       group.add(strut);
     });
     [-1, 1].forEach((side) => {
-      const endplate = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.26, 0.52), bodyPaintMat);
+      const endplate = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.26, 0.52), accentTrimMat);
       endplate.position.set(side * (carW * 0.52), 1.20, carLen * 0.12);
       group.add(endplate);
     });
 
-    // Full-width glowing LED rear taillight bar + dual LED headlights
     const tailBar = new THREE.Mesh(new THREE.BoxGeometry(carW * 0.86, 0.11, 0.08), new THREE.MeshBasicMaterial({ color: 0xff1e18 }));
     tailBar.position.set(0, 0.68, carLen * 0.19);
     group.add(tailBar);
@@ -1232,7 +1432,6 @@
       group.add(hl);
     });
 
-    // Quad chrome exhaust tips + Nitro afterburner cones
     const flames = [];
     const flameMat = new THREE.MeshBasicMaterial({
       color: 0x44e6ff, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false
@@ -1250,7 +1449,6 @@
       flames.push(f);
     });
 
-    // 4 Real Deep-Dish 3D Alloy Wheels + Brake Calipers
     const wheels = [];
     const wheelGeo = new THREE.CylinderGeometry(0.41, 0.41, 0.38, 18);
     wheelGeo.rotateZ(Math.PI / 2);
@@ -1271,7 +1469,6 @@
       group.add(cal);
     });
 
-    // Soft grounded contact shadow
     const aoShadow = new THREE.Mesh(
       new THREE.PlaneGeometry(carW * 1.32, carLen * 1.18),
       new THREE.MeshBasicMaterial({
@@ -1283,7 +1480,6 @@
     aoShadow.position.set(0, 0.03, -carLen * 0.35);
     group.add(aoShadow);
 
-    // Glowing brake halos
     const haloMat = new THREE.SpriteMaterial({
       map: redHaloTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.55
     });
@@ -1293,7 +1489,6 @@
     brakeHaloR.position.set(carW * 0.34, 0.68, carLen * 0.22); brakeHaloR.scale.set(1.2, 0.65, 1);
     group.add(brakeHaloL, brakeHaloR);
 
-    // 3D Fury Wasteland Armor Kit (Roll Cage, Spiked Ram Bar, Side Stacks & Twin Rotary Roof Miniguns!)
     const armorGroup = new THREE.Group();
     const rustSteel = new THREE.MeshStandardMaterial({ color: 0x3b3530, metalness: 0.72, roughness: 0.58 });
     const ramBar = new THREE.Mesh(new THREE.BoxGeometry(carW * 1.12, 0.34, 0.26), rustSteel);
@@ -1305,7 +1500,6 @@
       spike.position.set(sx, 0.42, -carLen * 0.96 - 0.18);
       armorGroup.add(spike);
     }
-    // Armored rear window louvers & side exhaust stacks
     const louver = new THREE.Mesh(new THREE.BoxGeometry(carW * 0.60, 0.34, 0.85), rustSteel);
     louver.position.set(0, 0.94, -carLen * 0.14);
     louver.rotation.x = -0.25;
@@ -1320,25 +1514,25 @@
     let muzzleSprites = [], muzzleLight = null;
     if (isPlayer) {
       const gunMetal = new THREE.MeshStandardMaterial({ color: 0x262a30, metalness: 0.88, roughness: 0.25 });
-      const barrelGeo = new THREE.CylinderGeometry(0.09, 0.10, 1.75, 8);
+      const barrelGeo = new THREE.CylinderGeometry(0.085, 0.095, 1.65, 8);
       barrelGeo.rotateX(Math.PI / 2);
-      [-0.58, 0.58].forEach((gx) => {
-        const housing = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.24, 0.68), gunMetal);
-        housing.position.set(gx, 1.24, -carLen * 0.36);
+      [-0.64, 0.64].forEach((gx) => {
+        const housing = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.65), gunMetal);
+        housing.position.set(gx, 0.92, -carLen * 0.46);
         const barrel = new THREE.Mesh(barrelGeo, gunMetal);
-        barrel.position.set(gx, 1.26, -carLen * 0.58);
+        barrel.position.set(gx, 0.94, -carLen * 0.68);
         armorGroup.add(housing, barrel);
         const mf = new THREE.Sprite(new THREE.SpriteMaterial({
           map: fireExplosionTex, color: 0xffee88, transparent: true,
           blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0
         }));
-        mf.position.set(gx, 1.28, -carLen * 0.80);
-        mf.scale.set(1.85, 1.85, 1);
+        mf.position.set(gx, 0.95, -carLen * 0.90);
+        mf.scale.set(1.6, 1.6, 1);
         armorGroup.add(mf);
         muzzleSprites.push(mf);
       });
-      muzzleLight = new THREE.PointLight(0xffaa22, 0, 26, 1.6);
-      muzzleLight.position.set(0, 1.5, -carLen * 0.82);
+      muzzleLight = new THREE.PointLight(0xffaa22, 0, 24, 1.6);
+      muzzleLight.position.set(0, 1.15, -carLen * 0.92);
       armorGroup.add(muzzleLight);
     }
     armorGroup.visible = false;
@@ -1357,7 +1551,9 @@
 
     group.userData = {
       wheels, flames, brakeLight, brakeHalos: [brakeHaloL, brakeHaloR],
-      bodyPaintMat, baseColor: paintHex, turretGroup: armorGroup, muzzleSprites, muzzleLight
+      bodyPaintMat, accentTrimMat, raceLiveryTex, deathLiveryTex,
+      baseColor: paintHex, rustColor: prof.rust,
+      turretGroup: armorGroup, muzzleSprites, muzzleLight
     };
     return group;
   }
@@ -1717,7 +1913,7 @@
 
   // ── Death Race Combat System: Twin Miniguns & Homing Warhead Missiles ─────
   const projectiles = [];
-  const tracerGeo = new THREE.BoxGeometry(0.16, 0.16, 11.5);
+  const tracerGeo = new THREE.BoxGeometry(0.09, 0.09, 4.6);
   const tracerMat = new THREE.MeshBasicMaterial({ color: 0xffee66, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false });
   const missileGeo = new THREE.CylinderGeometry(0.18, 0.22, 2.4, 8);
   missileGeo.rotateX(Math.PI / 2);
@@ -1768,22 +1964,22 @@
     state.camShake = Math.max(state.camShake, 0.09);
     playGunShot();
     if (Math.random() < 0.08) playVoice('fury_guns');
-    [-0.82, 0.82].forEach((sideX) => {
+    [-0.64, 0.64].forEach((sideX) => {
       const m = new THREE.Mesh(tracerGeo, tracerMat);
-      const jitterX = (Math.random() - 0.5) * 0.24;
-      m.position.set(state.playerX + sideX + jitterX, 1.32, -3.5);
+      const jitterX = (Math.random() - 0.5) * 0.18;
+      const startLaneX = state.playerX + sideX + jitterX;
+      m.position.set(startLaneX, 0.94, -4.6);
       scene.add(m);
       projectiles.push({
         type: 'bullet',
         mesh: m,
-        dist: state.worldDist + 4.5,
-        laneX: state.playerX + sideX + jitterX,
+        dist: state.worldDist + 5.2,
+        laneX: startLaneX,
         speed: state.speed + 265,
         life: 1.05
       });
-      // Gunsmoke puff from twin barrels
-      if (Math.random() < 0.45) {
-        spawnVfx('smoke', state.playerX + sideX, 1.5, -3.2, (Math.random() - 0.5) * 1.4, 1.4, 8, 0.75, 0.28, 0.35);
+      if (Math.random() < 0.40) {
+        spawnVfx('smoke', state.playerX + sideX, 1.02, -4.2, (Math.random() - 0.5) * 1.1, 0.8, 8, 0.62, 0.24, 0.30);
       }
     });
   }
@@ -1815,21 +2011,22 @@
   }
 
   function applyVehicleSkinsForCourse(isDeath) {
-    if (playerCar && playerCar.userData.bodyPaintMat) {
-      playerCar.userData.bodyPaintMat.color.setHex(isDeath ? 0x25282c : playerCar.userData.baseColor);
-      playerCar.userData.bodyPaintMat.roughness = isDeath ? 0.56 : 0.16;
-      playerCar.userData.bodyPaintMat.metalness = isDeath ? 0.65 : 0.86;
-      if (playerCar.userData.turretGroup) playerCar.userData.turretGroup.visible = isDeath;
-    }
-    const raiderRustColors = [0x6e472b, 0x34383d, 0x7c3a20, 0x524634, 0x5e3022, 0x2f3338, 0x6b4b2a];
-    rivals.forEach((rv, i) => {
-      if (rv.mesh && rv.mesh.userData.bodyPaintMat) {
-        rv.mesh.userData.bodyPaintMat.color.setHex(isDeath ? raiderRustColors[i % raiderRustColors.length] : rv.mesh.userData.baseColor);
-        rv.mesh.userData.bodyPaintMat.roughness = isDeath ? 0.62 : 0.16;
-        rv.mesh.userData.bodyPaintMat.metalness = isDeath ? 0.58 : 0.86;
-        if (rv.mesh.userData.turretGroup) rv.mesh.userData.turretGroup.visible = isDeath;
+    const applyCarSkin = (car) => {
+      if (!car || !car.userData || !car.userData.bodyPaintMat) return;
+      const ud = car.userData;
+      ud.bodyPaintMat.map = isDeath ? ud.deathLiveryTex : ud.raceLiveryTex;
+      ud.bodyPaintMat.color.setHex(0xffffff);
+      ud.bodyPaintMat.roughness = isDeath ? 0.64 : 0.20;
+      ud.bodyPaintMat.metalness = isDeath ? 0.52 : 0.74;
+      ud.bodyPaintMat.needsUpdate = true;
+      if (ud.accentTrimMat) {
+        ud.accentTrimMat.color.setHex(isDeath ? ud.rustColor : ud.baseColor);
+        ud.accentTrimMat.roughness = isDeath ? 0.68 : 0.18;
       }
-    });
+      if (ud.turretGroup) ud.turretGroup.visible = isDeath;
+    };
+    applyCarSkin(playerCar);
+    rivals.forEach((rv) => applyCarSkin(rv.mesh));
   }
 
   // ── Volumetric VFX Pools: Tire Smoke, Fireball Explosions, Sparks & Rain ──
@@ -2112,42 +2309,40 @@
       ctx.drawImage(activeCockpitImg, -pad + vibX, drawY, w + pad * 2, drawH);
 
       if (state.deathRace) {
-        // Crisp combat reticle in open center road + blazing starburst muzzle flashes right on both hood minigun barrels!
-        const cx = w * 0.5, cy = h * 0.38;
+        // Crisp combat reticle aligned directly to road horizon ahead (NOT sky-high!)
+        const cx = w * 0.5 + vibX * 0.5, cy = h * 0.515 + vibY * 0.5;
         ctx.save();
-        ctx.strokeStyle = state.muzzleFlashTimer > 0 ? 'rgba(255,225,90,0.92)' : 'rgba(255,120,35,0.58)';
+        ctx.strokeStyle = state.muzzleFlashTimer > 0 ? 'rgba(255,225,90,0.92)' : 'rgba(255,120,35,0.62)';
         ctx.lineWidth = 1.8;
-        ctx.beginPath(); ctx.arc(cx, cy, 18, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, cy, 17, 0, Math.PI * 2); ctx.stroke();
         ctx.beginPath();
-        ctx.moveTo(cx - 28, cy); ctx.lineTo(cx - 10, cy);
-        ctx.moveTo(cx + 10, cy); ctx.lineTo(cx + 28, cy);
-        ctx.moveTo(cx, cy - 28); ctx.lineTo(cx, cy - 10);
-        ctx.moveTo(cx, cy + 10); ctx.lineTo(cx, cy + 28);
+        ctx.moveTo(cx - 26, cy); ctx.lineTo(cx - 9, cy);
+        ctx.moveTo(cx + 9, cy); ctx.lineTo(cx + 26, cy);
+        ctx.moveTo(cx, cy - 26); ctx.lineTo(cx, cy - 9);
+        ctx.moveTo(cx, cy + 9); ctx.lineTo(cx, cy + 26);
         ctx.stroke();
 
         if (state.muzzleFlashTimer > 0) {
           [-1, 1].forEach((side) => {
-            const fx = w * (0.5 + side * 0.255) + vibX;
-            const fy = h * 0.615 + vibY;
-            const rad = Math.min(w, h) * (0.09 + Math.random() * 0.045);
+            const fx = w * (0.5 + side * 0.232) + vibX;
+            const fy = h * 0.555 + vibY;
+            const rad = Math.min(w, h) * (0.075 + Math.random() * 0.035);
 
-            // Outer fiery orange-red bloom
-            const grd = ctx.createRadialGradient(fx, fy, 4, fx, fy, rad);
+            const grd = ctx.createRadialGradient(fx, fy, 3, fx, fy, rad);
             grd.addColorStop(0, 'rgba(255,255,235,0.98)');
             grd.addColorStop(0.30, 'rgba(255,200,60,0.88)');
-            grd.addColorStop(0.65, 'rgba(255,95,10,0.45)');
+            grd.addColorStop(0.65, 'rgba(255,95,10,0.42)');
             grd.addColorStop(1, 'rgba(255,40,0,0)');
             ctx.fillStyle = grd;
             ctx.beginPath(); ctx.arc(fx, fy, rad, 0, Math.PI * 2); ctx.fill();
 
-            // Jagged starburst spikes shooting out of the rotary barrels
             ctx.fillStyle = 'rgba(255,245,180,0.92)';
             ctx.beginPath();
             const spikes = 7;
             const rotOff = Math.random() * Math.PI;
             for (let s = 0; s < spikes * 2; s++) {
               const ang = rotOff + (s * Math.PI) / spikes;
-              const r = (s % 2 === 0) ? rad * (0.85 + Math.random() * 0.35) : rad * 0.22;
+              const r = (s % 2 === 0) ? rad * (0.85 + Math.random() * 0.32) : rad * 0.22;
               const px = fx + Math.cos(ang) * r;
               const py = fy + Math.sin(ang) * r;
               if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
@@ -2155,27 +2350,33 @@
             ctx.closePath();
             ctx.fill();
 
-            // Blazing tracer streak converging toward center road reticle
-            ctx.strokeStyle = 'rgba(255,230,110,0.85)';
-            ctx.lineWidth = 3.2;
+            // Short perspective-foreshortened tracer bursts streaming straight OUTWARD down the road ahead!
+            const tx = cx + side * 14 + (Math.random() - 0.5) * 16;
+            const ty = cy + (Math.random() - 0.5) * 10;
+            const tGrad = ctx.createLinearGradient(fx, fy, tx, ty);
+            tGrad.addColorStop(0, 'rgba(255, 245, 160, 0.92)');
+            tGrad.addColorStop(0.55, 'rgba(255, 195, 65, 0.75)');
+            tGrad.addColorStop(1, 'rgba(255, 140, 20, 0.0)');
+            ctx.strokeStyle = tGrad;
+            ctx.lineWidth = 3.0;
             ctx.beginPath();
             ctx.moveTo(fx, fy);
-            ctx.lineTo(cx + (Math.random() - 0.5) * 26, cy + (Math.random() - 0.5) * 18);
+            ctx.lineTo(tx, ty);
             ctx.stroke();
           });
         }
         ctx.restore();
       }
 
-      // Compact digital speed/gear pod right above the center interactive steering wheel
+      // Compact digital speed/gear pod positioned cleanly in dash cluster ABOVE the big steering wheel
       const podX = w * 0.5 + vibX;
-      const podY = h * 0.725 + vibY;
-      const podW = Math.min(w * 0.145, 178);
-      const podH = podW * 0.32;
+      const podY = (state.deathRace ? h * 0.605 : h * 0.535) + vibY;
+      const podW = Math.min(w * 0.14, 170);
+      const podH = podW * 0.30;
 
       ctx.save();
-      ctx.fillStyle = 'rgba(4, 10, 20, 0.86)';
-      ctx.strokeStyle = 'rgba(76, 238, 255, 0.45)';
+      ctx.fillStyle = 'rgba(4, 10, 20, 0.88)';
+      ctx.strokeStyle = state.deathRace ? 'rgba(255, 150, 50, 0.55)' : 'rgba(76, 238, 255, 0.45)';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       drawRoundRect(ctx, podX - podW * 0.5, podY - podH * 0.5, podW, podH, 8);
@@ -2192,10 +2393,27 @@
       ctx.font = `900 ${Math.round(podH * 0.46)}px Segoe UI, sans-serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(`${mph}`, podX - podW * 0.15, podY + podH * 0.12);
-      ctx.fillStyle = '#4ceeff';
+      ctx.fillStyle = state.deathRace ? '#ff9d3b' : '#4ceeff';
       ctx.font = `900 ${Math.round(podH * 0.38)}px Segoe UI, sans-serif`;
       ctx.fillText(`G${state.gear}`, podX + podW * 0.24, podY + podH * 0.12);
       ctx.restore();
+
+      // SINGLE BIG INTERACTIVE COCKPIT STEERING WHEEL (Rotates live with steering, ZERO little wheel superimposed!)
+      const activeWheelImg = (state.deathRace && bigDeathWheelReady) ? bigDeathWheelImg : (bigRaceWheelReady ? bigRaceWheelImg : null);
+      if (activeWheelImg) {
+        const wheelW = state.deathRace ? Math.min(w * 0.32, h * 0.52) : Math.min(w * 0.37, h * 0.62);
+        const wheelH = wheelW * (activeWheelImg.naturalHeight / Math.max(1, activeWheelImg.naturalWidth));
+        const wheelCx = w * 0.5 + vibX;
+        const wheelCy = (state.deathRace ? h * 0.885 : h * 0.845) + vibY;
+        ctx.save();
+        ctx.translate(wheelCx, wheelCy);
+        ctx.rotate(state.steer * 1.12);
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.78)';
+        ctx.shadowBlur = 22;
+        ctx.shadowOffsetY = 8;
+        ctx.drawImage(activeWheelImg, -wheelW * 0.5, -wheelH * 0.5, wheelW, wheelH);
+        ctx.restore();
+      }
     }
   }
 
@@ -2299,6 +2517,7 @@
     playerCar.visible = (state.camMode === 0);
     cockpitCanvas.style.display = state.camMode === 1 ? 'block' : 'none';
     gaugeCanvas.style.display = state.camMode === 0 ? 'block' : 'none';
+    if (wheelPad) wheelPad.classList.toggle('cockpit-mode', state.camMode === 1);
     if (state.camMode === 0) cockpitCtx.clearRect(0, 0, cockpitCanvas.width, cockpitCanvas.height);
     else gaugeCtx.clearRect(0, 0, gaugeCanvas.width, gaugeCanvas.height);
   }
@@ -2742,10 +2961,16 @@
       }
       const relD = pr.dist - state.worldDist;
       const tr = getLocalTrack(Math.max(0, relD));
+      const trNext = getLocalTrack(Math.max(0, relD + 6.0));
+      const hOff = pr.type === 'missile' ? 1.22 : 0.94;
       const px = tr.x + pr.laneX * Math.cos(tr.bank);
-      const pyP = tr.y + pr.laneX * Math.sin(tr.bank) + (pr.type === 'missile' ? 1.35 : 1.15);
+      const pyP = tr.y + pr.laneX * Math.sin(tr.bank) + hOff;
       pr.mesh.position.set(px, pyP, tr.z);
-      pr.mesh.rotation.set(tr.pitch, tr.yaw, 0);
+      pr.mesh.lookAt(
+        trNext.x + pr.laneX * Math.cos(trNext.bank),
+        trNext.y + pr.laneX * Math.sin(trNext.bank) + hOff,
+        trNext.z
+      );
       if (pr.type === 'missile' && Math.random() < 0.85) {
         spawnVfx('fire', px, pyP, tr.z + 1.2, 0, 0.8, 4, 1.1, 0.25, 0.85);
         spawnVfx('smoke', px, pyP, tr.z + 1.8, 0, 1.2, 6, 1.3, 0.45, 0.55);
