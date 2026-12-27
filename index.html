@@ -18,210 +18,228 @@
     #lens-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 4; }
     #cockpit-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 8; }
 
-    /* Top Motorsport Broadcast Bar */
+    /* Ultra-Clean Minimal Top Bar */
     .hud-top {
-      position: fixed; top: 10px; left: 12px; right: 12px; z-index: 18;
+      position: fixed; top: 8px; left: 10px; right: 10px; z-index: 20;
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
       pointer-events: none;
     }
-    .hud-pill {
-      background: rgba(7, 11, 22, 0.78);
-      border: 1px solid rgba(110, 220, 255, 0.3);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border-radius: 12px;
-      padding: 6px 12px;
-      display: flex; align-items: center; gap: 12px;
-      box-shadow: 0 6px 24px rgba(0,0,0,0.52);
+    .hud-chip {
+      background: rgba(6, 10, 20, 0.72);
+      border: 1px solid rgba(110, 220, 255, 0.28);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-radius: 10px;
+      padding: 5px 10px;
+      display: flex; align-items: center; gap: 10px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.45);
       pointer-events: auto;
     }
     .live-dot {
-      width: 8px; height: 8px; border-radius: 50%; background: #ff2e4c;
-      box-shadow: 0 0 10px #ff2e4c; animation: pulseDot 1.2s infinite ease-in-out;
-      display: inline-block; margin-right: 6px;
+      width: 7px; height: 7px; border-radius: 50%; background: #ff2e4c;
+      box-shadow: 0 0 8px #ff2e4c; animation: pulseDot 1.2s infinite ease-in-out;
+      display: inline-block;
     }
-    @keyframes pulseDot { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(0.8); } }
-    .brand-title { font-weight: 900; letter-spacing: 1.8px; font-size: 12px; color: #ff6a2b; text-shadow: 0 0 12px rgba(255,106,43,0.65); display: flex; align-items: center; }
-    .course-tag { font-size: 10px; letter-spacing: 1px; color: #8de6ff; text-transform: uppercase; font-weight: 700; margin-top: 1px; }
+    @keyframes pulseDot { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+    .pos-num { font-size: 18px; font-weight: 900; color: #fff; font-variant-numeric: tabular-nums; }
+    .meta-stat { font-size: 11px; font-weight: 800; letter-spacing: 0.7px; color: #9ad8ff; text-transform: uppercase; font-variant-numeric: tabular-nums; }
+    .meta-stat strong { color: #fff; }
+    .wreck-stat { display: none; color: #ff8c3a; }
+    .wreck-stat.show { display: inline; }
 
-    .pos-block { display: flex; align-items: baseline; gap: 4px; }
-    .pos-num { font-size: 22px; font-weight: 900; color: #fff; font-variant-numeric: tabular-nums; }
-    .pos-lbl { font-size: 10px; color: #9ab2d4; text-transform: uppercase; letter-spacing: 1px; }
+    /* Slim 1-Line Top-Center Broadcast Ticker (Never Blocks Windshield!) */
+    #radio-banner {
+      position: fixed; top: 8px; left: 50%; transform: translateX(-50%) translateY(-14px);
+      z-index: 19; max-width: 44vw; pointer-events: none;
+      background: rgba(6, 10, 20, 0.76);
+      border: 1px solid rgba(255, 118, 46, 0.45);
+      border-radius: 99px; padding: 5px 14px;
+      display: flex; align-items: center; gap: 8px;
+      opacity: 0; transition: all 0.25s ease;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    #radio-banner.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    #radio-speaker { font-size: 9px; font-weight: 900; letter-spacing: 1px; color: #ff8e42; text-transform: uppercase; flex-shrink: 0; }
+    #radio-text { font-size: 11px; font-weight: 600; color: #eef6ff; overflow: hidden; text-overflow: ellipsis; }
 
-    .course-btns { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+    .top-actions { display: flex; gap: 5px; pointer-events: auto; }
     .hud-btn {
-      background: rgba(16, 24, 44, 0.86);
-      border: 1px solid rgba(130, 210, 255, 0.32);
-      color: #d8eeff;
-      font-size: 10px; font-weight: 800; letter-spacing: 0.5px;
-      padding: 6px 8px; border-radius: 7px; cursor: pointer;
+      background: rgba(12, 18, 34, 0.82);
+      border: 1px solid rgba(130, 210, 255, 0.34);
+      color: #d8eeff; font-size: 10px; font-weight: 800; letter-spacing: 0.6px;
+      padding: 6px 10px; border-radius: 8px; cursor: pointer;
       transition: all 0.14s ease;
     }
     .hud-btn:hover { background: rgba(34, 54, 92, 0.94); border-color: #66e4ff; color: #fff; }
-    .hud-btn.active { background: linear-gradient(135deg, #ff5824, #ff9624); border-color: #ffd088; color: #120804; box-shadow: 0 0 12px rgba(255,106,43,0.55); }
+    .hud-btn.active { background: linear-gradient(135deg, #ff5824, #ff9624); border-color: #ffd088; color: #120804; }
     .hud-btn.install-btn { display: none; background: linear-gradient(135deg, #00c48c, #00e5ff); color: #041418; border-color: #b4fff0; }
 
-    /* Live Broadcast Commentary / Team Radio Banner */
-    #radio-banner {
-      position: fixed; top: 62px; left: 12px; z-index: 18;
-      max-width: min(410px, 86vw);
-      background: rgba(7, 11, 22, 0.86);
-      border-left: 3px solid #ff4b2b;
-      border-top: 1px solid rgba(120, 215, 255, 0.25);
-      border-right: 1px solid rgba(120, 215, 255, 0.25);
-      border-bottom: 1px solid rgba(120, 215, 255, 0.25);
-      backdrop-filter: blur(12px);
-      border-radius: 10px;
-      padding: 7px 11px;
-      box-shadow: 0 8px 26px rgba(0,0,0,0.58);
-      opacity: 0; transform: translateY(-6px);
-      transition: opacity 0.25s ease, transform 0.25s ease;
-      pointer-events: none;
+    /* Collapsible Settings & Track Drawer (Hidden During Racing!) */
+    #menu-drawer {
+      position: fixed; top: 46px; right: 10px; z-index: 25;
+      width: 280px; padding: 12px;
+      background: rgba(7, 12, 24, 0.94);
+      border: 1px solid rgba(110, 220, 255, 0.35);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-radius: 14px;
+      box-shadow: 0 14px 36px rgba(0,0,0,0.72);
+      display: none; flex-direction: column; gap: 8px;
     }
-    #radio-banner.show { opacity: 1; transform: translateY(0); }
-    #radio-banner.team-radio { border-left-color: #00e5ff; }
-    .radio-head {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      font-size: 9.5px; font-weight: 900; letter-spacing: 1.3px; text-transform: uppercase;
-      color: #ff8c52; margin-bottom: 2px;
-    }
-    #radio-banner.team-radio .radio-head { color: #4ceeff; }
-    .eq-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 10px; }
-    .eq-bars span { width: 2.5px; background: currentColor; border-radius: 2px; animation: eqAnim 0.45s infinite alternate ease-in-out; }
-    .eq-bars span:nth-child(2) { animation-delay: 0.12s; }
-    .eq-bars span:nth-child(3) { animation-delay: 0.24s; }
-    .eq-bars span:nth-child(4) { animation-delay: 0.08s; }
-    @keyframes eqAnim { from { height: 2px; } to { height: 10px; } }
-    #radio-text { font-size: 11.5px; color: #e9f3ff; line-height: 1.32; font-weight: 500; }
+    #menu-drawer.open { display: flex; }
+    .drawer-title { font-size: 10px; font-weight: 900; letter-spacing: 1.2px; color: #8ad6ff; text-transform: uppercase; }
+    .drawer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 
+    /* Center Action Toast */
     #hud-toast {
-      position: fixed; top: 74px; left: 50%; transform: translateX(-50%);
-      z-index: 22; font-size: 20px; font-weight: 900; letter-spacing: 2px;
-      color: #ffe066; text-shadow: 0 0 20px rgba(255,110,20,0.95), 0 2px 6px #000;
-      opacity: 0; transition: opacity 0.22s ease, transform 0.22s ease; pointer-events: none;
-      text-align: center;
+      position: fixed; top: 48px; left: 50%; transform: translateX(-50%) scale(0.92);
+      z-index: 19; pointer-events: none;
+      font-size: 18px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase;
+      color: #ffe36e; text-shadow: 0 0 18px rgba(255, 110, 30, 0.9), 0 2px 6px rgba(0,0,0,0.9);
+      opacity: 0; transition: all 0.2s ease;
     }
-    #hud-toast.show { opacity: 1; transform: translateX(-50%) translateY(-4px); }
+    #hud-toast.show { opacity: 1; transform: translateX(-50%) scale(1); }
 
-    /* Bottom Real Analog Gauge Cluster + Accelerator/Brake/Nitro Pedals */
+    /* Bottom Controls: Real Interactive Touch Steering Wheel + Compact Gauges + Pedals & Weapons */
     .hud-bottom {
-      position: fixed; bottom: 10px; left: 12px; right: 12px; z-index: 18;
-      display: flex; align-items: flex-end; justify-content: space-between; gap: 10px;
+      position: fixed; bottom: 8px; left: 10px; right: 10px; z-index: 18;
+      display: flex; align-items: flex-end; justify-content: space-between;
       pointer-events: none;
     }
-    .steer-pad {
-      display: flex; gap: 8px; pointer-events: auto; align-items: flex-end;
+
+    /* Interactive Photorealistic Steering Wheel Controller */
+    #wheel-pad {
+      position: relative; width: 132px; height: 132px;
+      display: flex; align-items: center; justify-content: center;
+      pointer-events: auto; touch-action: none; cursor: grab;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(10,16,28,0.42) 0%, rgba(10,16,28,0.08) 70%, transparent 100%);
     }
-    .pedal-pad {
-      display: flex; gap: 8px; pointer-events: auto; align-items: flex-end;
+    #wheel-pad:active { cursor: grabbing; }
+    #touch-wheel-img {
+      width: 122px; height: auto; pointer-events: none;
+      filter: drop-shadow(0 6px 14px rgba(0,0,0,0.75));
+      transform-origin: center center;
+      will-change: transform;
     }
-    .t-btn {
-      width: 58px; height: 58px; border-radius: 14px;
-      background: rgba(10, 16, 32, 0.78);
-      border: 1.5px solid rgba(110, 220, 255, 0.42);
-      color: #fff; font-size: 18px; font-weight: 900;
-      backdrop-filter: blur(8px); cursor: pointer;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      box-shadow: 0 6px 18px rgba(0,0,0,0.5);
-      transition: transform 0.08s ease, background 0.1s ease;
-    }
-    .t-btn:active, .t-btn.pressed { transform: scale(0.94); filter: brightness(1.25); }
-    .t-btn span.sub { font-size: 8.5px; letter-spacing: 1px; opacity: 0.8; margin-top: 2px; }
-    .t-btn.gas {
-      width: 66px; height: 84px;
-      background: linear-gradient(180deg, rgba(16,185,129,0.82), rgba(6,95,70,0.9));
-      border-color: #6ee7b7; font-size: 13px; letter-spacing: 1px;
-    }
-    .t-btn.brake {
-      width: 58px; height: 66px;
-      background: linear-gradient(180deg, rgba(220,38,38,0.82), rgba(127,29,29,0.9));
-      border-color: #fca5a5; font-size: 12px; letter-spacing: 1px;
-    }
-    .t-btn.nitro {
-      width: 62px; height: 66px;
-      background: linear-gradient(180deg, rgba(255,106,32,0.88), rgba(180,45,10,0.92));
-      border-color: #ffd088; font-size: 12px; letter-spacing: 1px;
+    .wheel-hint {
+      position: absolute; bottom: -2px; font-size: 9px; font-weight: 900;
+      letter-spacing: 1px; color: rgba(180,225,255,0.75); text-shadow: 0 1px 4px #000;
+      pointer-events: none;
     }
 
     .gauge-cluster-wrap {
-      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
       pointer-events: none;
     }
     #gauge-canvas {
-      width: 272px; height: 104px; display: block;
-      filter: drop-shadow(0 8px 22px rgba(0,0,0,0.7));
+      width: 248px; height: 96px; display: block;
+      filter: drop-shadow(0 6px 18px rgba(0,0,0,0.7));
     }
     .telemetry-strip {
-      display: flex; gap: 14px; align-items: center;
-      background: rgba(6, 10, 20, 0.8);
-      border: 1px solid rgba(110, 220, 255, 0.28);
-      border-radius: 99px; padding: 3px 14px;
-      font-size: 11px; font-weight: 800; letter-spacing: 0.9px; color: #9de2ff;
+      display: flex; gap: 12px; align-items: center;
+      background: rgba(6, 10, 20, 0.76);
+      border: 1px solid rgba(110, 220, 255, 0.25);
+      border-radius: 99px; padding: 2px 12px;
+      font-size: 10px; font-weight: 800; letter-spacing: 0.8px; color: #9de2ff;
     }
     .telemetry-strip strong { color: #fff; font-variant-numeric: tabular-nums; }
+
+    /* Right Side: Death-Race Weapons + Gas/Brake/NOS Pedals */
+    .right-controls {
+      display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
+      pointer-events: none;
+    }
+    .weapon-pad {
+      display: none; gap: 7px; pointer-events: auto;
+    }
+    .weapon-pad.show { display: flex; }
+    .pedal-pad { display: flex; gap: 6px; align-items: flex-end; pointer-events: auto; }
+
+    .t-btn {
+      width: 54px; height: 54px; border-radius: 13px;
+      background: rgba(8, 14, 28, 0.78);
+      border: 1.5px solid rgba(120, 210, 255, 0.42);
+      color: #fff; font-size: 13px; font-weight: 900;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.55);
+      touch-action: none; cursor: pointer;
+    }
+    .t-btn .sub { font-size: 8px; letter-spacing: 0.7px; opacity: 0.85; margin-top: 1px; }
+    .t-btn:active, .t-btn.pressed { transform: scale(0.94); filter: brightness(1.22); }
+    .t-btn.gas { width: 62px; height: 74px; background: linear-gradient(180deg, rgba(16,185,129,0.88), rgba(6,95,70,0.92)); border-color: #6ee7b7; }
+    .t-btn.brake { width: 52px; height: 58px; background: linear-gradient(180deg, rgba(220,38,38,0.86), rgba(127,29,29,0.92)); border-color: #fca5a5; }
+    .t-btn.nitro { width: 54px; height: 62px; background: linear-gradient(180deg, rgba(255,120,24,0.9), rgba(180,50,12,0.94)); border-color: #fde047; }
+    .t-btn.gun { width: 64px; height: 50px; background: linear-gradient(180deg, rgba(234,179,8,0.92), rgba(133,77,14,0.94)); border-color: #fef08a; color: #1a0f02; }
+    .t-btn.missile { width: 64px; height: 50px; background: linear-gradient(180deg, rgba(239,68,68,0.92), rgba(153,27,27,0.95)); border-color: #fecaca; }
 
     /* Start / Finish Overlay */
     .overlay {
       position: fixed; inset: 0; z-index: 30;
       display: flex; align-items: center; justify-content: center;
-      background: radial-gradient(circle at center, rgba(10,16,32,0.52) 0%, rgba(4,6,14,0.9) 100%);
+      background: radial-gradient(circle at 50% 35%, rgba(16, 28, 56, 0.76), rgba(4, 7, 15, 0.95));
       backdrop-filter: blur(8px);
-      transition: opacity 0.32s ease;
+      -webkit-backdrop-filter: blur(8px);
+      padding: 12px;
     }
-    .overlay.hidden { opacity: 0; pointer-events: none; }
+    .overlay.hidden { display: none; }
     .start-card {
-      width: min(620px, 94vw);
-      max-height: 94vh; overflow-y: auto;
-      background: rgba(9, 14, 28, 0.92);
-      border: 1px solid rgba(110, 220, 255, 0.38);
-      border-radius: 20px;
-      padding: 20px 24px;
-      text-align: center;
-      box-shadow: 0 24px 64px rgba(0,0,0,0.78), 0 0 42px rgba(0,190,255,0.2);
+      width: min(680px, 96vw); max-height: 94vh; overflow-y: auto;
+      background: linear-gradient(180deg, rgba(14, 22, 42, 0.96), rgba(7, 11, 22, 0.98));
+      border: 1px solid rgba(110, 215, 255, 0.36);
+      border-radius: 18px; padding: 16px; text-align: center;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.8);
     }
     .hero-banner {
-      width: 100%; height: 148px; border-radius: 12px; overflow: hidden;
-      margin-bottom: 12px; position: relative;
-      border: 1px solid rgba(255,140,60,0.4);
+      position: relative; width: 100%; height: 148px; border-radius: 12px; overflow: hidden;
+      margin-bottom: 12px; border: 1px solid rgba(255, 130, 60, 0.42);
     }
     .hero-banner img { width: 100%; height: 100%; object-fit: cover; object-position: center 45%; display: block; }
     .hero-banner::after {
       content: ''; position: absolute; inset: 0;
-      background: linear-gradient(180deg, rgba(6,10,20,0.12) 0%, rgba(9,14,28,0.92) 100%);
+      background: linear-gradient(180deg, rgba(6,10,20,0.12) 0%, rgba(6,10,20,0.86) 100%);
     }
     .hero-title-wrap { position: absolute; bottom: 10px; left: 0; right: 0; z-index: 2; }
-    .start-badge { font-size: 10px; font-weight: 800; letter-spacing: 2px; color: #5ce8ff; text-transform: uppercase; margin-bottom: 2px; }
-    .start-card h1 { font-size: 36px; font-weight: 900; letter-spacing: 3px; background: linear-gradient(90deg, #fff, #ff9d42, #5ce8ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; line-height: 1.05; }
-    .start-sub { font-size: 12px; color: #b8cde8; line-height: 1.45; margin-bottom: 14px; }
-    .track-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+    .start-badge { font-size: 10px; font-weight: 800; letter-spacing: 2px; color: #7ae8ff; }
+    h1 {
+      font-size: clamp(26px, 4.5vw, 40px); font-weight: 900; letter-spacing: 2.5px; line-height: 1.05;
+      background: linear-gradient(90deg, #fff 0%, #ffb56b 55%, #66e6ff 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .start-sub { font-size: 12px; color: #b8cee8; line-height: 1.4; margin-bottom: 12px; }
+
+    .track-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
     .track-card {
-      background: rgba(16, 24, 46, 0.88);
-      border: 2px solid rgba(110, 200, 255, 0.25);
-      border-radius: 11px; padding: 10px 7px; cursor: pointer;
-      transition: all 0.16s ease;
+      background: rgba(16, 26, 48, 0.82); border: 1.5px solid rgba(110, 195, 255, 0.25);
+      border-radius: 11px; padding: 9px 10px; cursor: pointer; text-align: left;
+      transition: all 0.14s ease;
     }
-    .track-card:hover { border-color: #5ce8ff; transform: translateY(-2px); }
-    .track-card.selected { border-color: #ff7a28; background: rgba(255, 110, 40, 0.18); box-shadow: 0 0 18px rgba(255,110,40,0.35); }
-    .track-name { font-size: 12px; font-weight: 800; color: #fff; margin-bottom: 3px; }
-    .track-desc { font-size: 10.5px; color: #96b4d8; line-height: 1.3; }
+    .track-card.selected { border-color: #ff7e2e; background: rgba(255, 110, 36, 0.18); box-shadow: 0 0 18px rgba(255, 110, 36, 0.28); }
+    .track-card.death-card { border-color: rgba(255, 70, 40, 0.45); }
+    .track-name { font-size: 12px; font-weight: 900; color: #fff; margin-bottom: 2px; }
+    .track-desc { font-size: 10px; color: #9ab5d8; line-height: 1.3; }
+
     .play-btn {
-      width: 100%; padding: 14px 20px; border: none; border-radius: 12px; cursor: pointer;
-      font-size: 16px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase;
-      color: #0b0604;
-      background: linear-gradient(90deg, #ff5520, #ff9d2e, #ffd166);
-      box-shadow: 0 8px 28px rgba(255, 100, 32, 0.55);
-      transition: transform 0.14s ease, box-shadow 0.14s ease;
+      width: 100%; padding: 13px; border: none; border-radius: 11px;
+      background: linear-gradient(90deg, #ff4d1a, #ff9924, #ffd25a);
+      color: #160902; font-size: 15px; font-weight: 900; letter-spacing: 2px;
+      cursor: pointer; box-shadow: 0 8px 24px rgba(255, 100, 32, 0.52);
     }
-    .play-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 34px rgba(255, 110, 36, 0.72); }
-    .controls-hint { margin-top: 10px; font-size: 10.5px; color: #8da8cc; letter-spacing: 0.3px; }
+    .controls-hint { margin-top: 8px; font-size: 10px; color: #8da8cc; }
 
     @media (max-width: 820px) {
-      .hud-bottom { flex-wrap: wrap; row-gap: 6px; left: 8px; right: 8px; bottom: 8px; }
+      #radio-banner { display: none; }
+      #wheel-pad { width: 112px; height: 112px; }
+      #touch-wheel-img { width: 104px; }
+      #gauge-canvas { width: 205px; height: 80px; }
+      .t-btn { width: 46px; height: 46px; font-size: 11px; }
+      .t-btn.gas { width: 54px; height: 64px; }
+      .t-btn.brake, .t-btn.nitro { width: 46px; height: 50px; }
+      .t-btn.gun, .t-btn.missile { width: 56px; height: 44px; }
+    }
+    @media (max-width: 560px) {
+      .hud-bottom { flex-wrap: wrap; row-gap: 6px; }
       .gauge-cluster-wrap { order: -1; width: 100%; }
-      #gauge-canvas { width: 240px; height: 96px; }
-      .t-btn { width: 50px; height: 50px; font-size: 16px; }
-      .t-btn.gas { width: 58px; height: 74px; }
-      .t-btn.brake, .t-btn.nitro { width: 52px; height: 58px; }
     }
   </style>
 </head>
@@ -230,62 +248,78 @@
   <canvas id="lens-canvas"></canvas>
   <canvas id="cockpit-canvas"></canvas>
 
+  <!-- Minimal Top HUD -->
   <header class="hud-top">
-    <div class="hud-pill">
-      <div>
-        <div class="brand-title"><span class="live-dot"></span>APEX VELOCITY LIVE</div>
-        <div class="course-tag" id="hud-course-name">ALPINE MOUNTAIN PASS</div>
-      </div>
-      <div class="pos-block">
-        <span class="pos-num" id="hud-pos">1st</span>
-        <span class="pos-lbl">/ 8</span>
-      </div>
+    <div class="hud-chip">
+      <span class="live-dot"></span>
+      <span class="pos-num" id="hud-pos">1st</span>
+      <span class="meta-stat">/ 8</span>
+      <span class="meta-stat">LAP <strong id="hud-lap">1/3</strong></span>
+      <span class="meta-stat" id="hud-course-name">ALPINE</span>
+      <span class="meta-stat wreck-stat" id="hud-wrecks-wrap">WRECKS <strong id="hud-wrecks">0</strong></span>
     </div>
 
-    <div class="hud-pill course-btns">
-      <button class="hud-btn active" data-course="0" id="btn-c0">1: ALPINE</button>
-      <button class="hud-btn" data-course="1" id="btn-c1">2: GP CIRCUIT</button>
-      <button class="hud-btn" data-course="2" id="btn-c2">3: TOKYO BAY</button>
+    <div class="top-actions">
       <button class="hud-btn" id="btn-cam">3RD CAM</button>
-      <button class="hud-btn" id="btn-tilt">TILT</button>
-      <button class="hud-btn active" id="btn-auto">AUTO-GAS</button>
-      <button class="hud-btn active" id="btn-rain">RAIN</button>
-      <button class="hud-btn active" id="btn-sfx">SFX</button>
-      <button class="hud-btn active" id="btn-voice">VOICE</button>
       <button class="hud-btn" id="btn-fs">FULL</button>
-      <button class="hud-btn install-btn" id="btn-install">INSTALL</button>
+      <button class="hud-btn" id="btn-menu">⚙ MENU</button>
     </div>
   </header>
 
-  <div id="radio-banner">
-    <div class="radio-head">
-      <span id="radio-speaker">LIVE BOOTH • MARTIN &amp; CHLOE</span>
-      <span class="eq-bars"><span></span><span></span><span></span><span></span></span>
+  <!-- Collapsible Settings & Course Drawer -->
+  <div id="menu-drawer">
+    <div class="drawer-title">Select Course</div>
+    <div class="drawer-grid">
+      <button class="hud-btn active" data-course="0" id="btn-c0">1: ALPINE</button>
+      <button class="hud-btn" data-course="1" id="btn-c1">2: GP CIRCUIT</button>
+      <button class="hud-btn" data-course="2" id="btn-c2">3: TOKYO BAY</button>
+      <button class="hud-btn" data-course="3" id="btn-c3">4: DEATH RACE</button>
     </div>
-    <div id="radio-text">Welcome live to Apex Velocity!</div>
+    <div class="drawer-title">Controls &amp; Audio</div>
+    <div class="drawer-grid">
+      <button class="hud-btn" id="btn-tilt">TILT STEER</button>
+      <button class="hud-btn active" id="btn-auto">AUTO-GAS</button>
+      <button class="hud-btn" id="btn-rain">RAIN FX</button>
+      <button class="hud-btn active" id="btn-sfx">SFX AUDIO</button>
+      <button class="hud-btn active" id="btn-voice">VOICES</button>
+      <button class="hud-btn install-btn" id="btn-install">INSTALL APP</button>
+    </div>
   </div>
 
-  <div id="hud-toast">FIREBALL CRASH!</div>
+  <!-- Slim 1-Line Broadcast Ticker -->
+  <div id="radio-banner">
+    <span id="radio-speaker">LIVE BOOTH</span>
+    <span id="radio-text">Welcome live to Apex Velocity!</span>
+  </div>
 
+  <div id="hud-toast">WRECKED +500!</div>
+
+  <!-- Bottom HUD: Interactive Steering Wheel + Gauges + Weapons/Pedals -->
   <footer class="hud-bottom">
-    <div class="steer-pad">
-      <button class="t-btn" id="t-left">◀<span class="sub">LEFT</span></button>
-      <button class="t-btn" id="t-right">▶<span class="sub">RIGHT</span></button>
+    <div id="wheel-pad" title="Drag left/right to steer">
+      <img id="touch-wheel-img" src="./assets/steering_wheel_ui.png" alt="Steering Wheel" draggable="false" />
+      <span class="wheel-hint">DRAG WHEEL</span>
     </div>
 
     <div class="gauge-cluster-wrap">
       <canvas id="gauge-canvas" width="680" height="272"></canvas>
       <div class="telemetry-strip">
-        <span>DIST <strong id="hud-dist">2.50 mi</strong></span>
+        <span>DIST <strong id="hud-dist">10.0 mi</strong></span>
         <span>SCORE <strong id="hud-score">0</strong></span>
         <span>TOP <strong id="hud-best">0 MPH</strong></span>
       </div>
     </div>
 
-    <div class="pedal-pad">
-      <button class="t-btn brake" id="t-brake">BRK<span class="sub">DRIFT</span></button>
-      <button class="t-btn nitro" id="t-nitro">NOS<span class="sub">BOOST</span></button>
-      <button class="t-btn gas" id="t-gas">GAS<span class="sub">ACCEL</span></button>
+    <div class="right-controls">
+      <div class="weapon-pad" id="weapon-pad">
+        <button class="t-btn gun" id="t-gun">GUN<span class="sub">MINIGUN</span></button>
+        <button class="t-btn missile" id="t-missile">MSL<span class="sub" id="hud-missiles">4 RDY</span></button>
+      </div>
+      <div class="pedal-pad">
+        <button class="t-btn brake" id="t-brake">BRK<span class="sub">DRIFT</span></button>
+        <button class="t-btn nitro" id="t-nitro">NOS<span class="sub">BOOST</span></button>
+        <button class="t-btn gas" id="t-gas">GAS<span class="sub">ACCEL</span></button>
+      </div>
     </div>
   </footer>
 
@@ -295,34 +329,38 @@
       <div class="hero-banner">
         <img src="./assets/hero_car.jpg" alt="Apex Velocity Hypercar" />
         <div class="hero-title-wrap">
-          <div class="start-badge">MOONSKAI BROADCAST ENGINE • INSTALLABLE PWA</div>
+          <div class="start-badge">MOONSKAI BROADCAST ENGINE • 10-MILE 3-LAP PWA</div>
           <h1 id="overlay-title">APEX VELOCITY</h1>
         </div>
       </div>
       <p class="start-sub" id="overlay-sub">
-        1st-Person Cockpit &amp; 3rd-Person Chase • Real Analog Gauges &amp; Gas Pedal • Phone Tilt Steering • 12 Live Broadcast Voices • Physics Crashes, Spin-Outs, Tire Smoke &amp; Fireball Explosions.
+        Drag the real steering wheel (or tilt phone) • Wide-view 1st-Person Cockpit &amp; 3rd-Person Chase • 10-Mile 3-Lap Races • New Fury Wasteland Death Race with Armored Ramming, Twin Miniguns &amp; Homing Missiles!
       </p>
       <div class="track-grid">
         <div class="track-card selected" data-course="0">
-          <div class="track-name">ALPINE MOUNTAIN PASS</div>
-          <div class="track-desc">Open rolling green hills, snow-capped Alps, pine forests &amp; cheering roadside fans</div>
+          <div class="track-name">1. ALPINE MOUNTAIN PASS</div>
+          <div class="track-desc">Open Swiss Alps, rolling hills, pine forests &amp; cheering fans</div>
         </div>
         <div class="track-card" data-course="1">
-          <div class="track-name">GRAND PRIX CIRCUIT</div>
-          <div class="track-desc">Open European twilight GP circuit, packed F1 grandstands &amp; stadium floodlights</div>
+          <div class="track-name">2. GRAND PRIX CIRCUIT</div>
+          <div class="track-desc">European twilight GP, packed F1 grandstands &amp; floodlights</div>
         </div>
         <div class="track-card" data-course="2">
-          <div class="track-name">TOKYO BAY EXPRESS</div>
-          <div class="track-desc">Open Tokyo Bay waterfront expressway, glass skyscrapers &amp; wet neon tarmac</div>
+          <div class="track-name">3. TOKYO BAY EXPRESS</div>
+          <div class="track-desc">Open Tokyo Bay skyline, glass towers &amp; wet neon tarmac</div>
+        </div>
+        <div class="track-card death-card" data-course="3">
+          <div class="track-name">4. FURY WASTELAND (DEATH RACE)</div>
+          <div class="track-desc">Mad Max armored interceptor, ramming, twin miniguns &amp; missiles!</div>
         </div>
       </div>
-      <button id="btn-play" class="play-btn">START LIVE RACE</button>
-      <div class="controls-hint">W/▲ or GAS Accelerate • A/D or TILT Steer • S/▼ Brake/Drift • SPACE/NOS Boost • C 1st/3rd Cam • F Fullscreen</div>
+      <button id="btn-play" class="play-btn">START 3-LAP RACE</button>
+      <div class="controls-hint">Drag Steering Wheel / A-D / Tilt • GAS / BRK / NOS • X=Minigun • M=Missile • C=1st/3rd Cam • F=Fullscreen</div>
     </div>
   </div>
 
-  <script src="./three_with_gltf.min.js?v=5.0"></script>
-  <script src="./game.js?v=5.0"></script>
+  <script src="./three_with_gltf.min.js?v=6.0"></script>
+  <script src="./game.js?v=6.0"></script>
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });

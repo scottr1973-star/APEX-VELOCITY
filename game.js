@@ -27,9 +27,13 @@
   const gaugeCtx = gaugeCanvas.getContext('2d');
 
   const hudPos = document.getElementById('hud-pos');
+  const hudLap = document.getElementById('hud-lap');
   const hudDist = document.getElementById('hud-dist');
   const hudScore = document.getElementById('hud-score');
   const hudBest = document.getElementById('hud-best');
+  const hudWrecks = document.getElementById('hud-wrecks');
+  const hudWrecksWrap = document.getElementById('hud-wrecks-wrap');
+  const hudMissiles = document.getElementById('hud-missiles');
   const hudCourseName = document.getElementById('hud-course-name');
   const hudToast = document.getElementById('hud-toast');
   const startOverlay = document.getElementById('start-overlay');
@@ -37,6 +41,8 @@
   const overlaySub = document.getElementById('overlay-sub');
   const btnPlay = document.getElementById('btn-play');
   const btnCam = document.getElementById('btn-cam');
+  const btnMenu = document.getElementById('btn-menu');
+  const menuDrawer = document.getElementById('menu-drawer');
   const btnTilt = document.getElementById('btn-tilt');
   const btnAuto = document.getElementById('btn-auto');
   const btnRain = document.getElementById('btn-rain');
@@ -47,6 +53,9 @@
   const radioBanner = document.getElementById('radio-banner');
   const radioSpeaker = document.getElementById('radio-speaker');
   const radioText = document.getElementById('radio-text');
+  const wheelPad = document.getElementById('wheel-pad');
+  const touchWheelImg = document.getElementById('touch-wheel-img');
+  const weaponPad = document.getElementById('weapon-pad');
 
   // ── PWA Install Prompt & Fullscreen ───────────────────────────────────────
   let deferredInstallPrompt = null;
@@ -132,15 +141,27 @@
     loadSpriteTex('./assets/tree_pine_3.png')
   ];
   const roadsideFansTex = loadSpriteTex('./assets/spectators_roadside.png');
+  const deathPlayerTex = loadSpriteTex('./assets/car_death_player.png');
+  const raiderTexList = [
+    loadSpriteTex('./assets/car_raider_1.png'),
+    loadSpriteTex('./assets/car_raider_2.png'),
+    loadSpriteTex('./assets/car_raider_3.png'),
+    loadSpriteTex('./assets/car_raider_4.png')
+  ];
   const skyTexList = [
     loadSpriteTex('./assets/sky_alpine.jpg'),
     loadSpriteTex('./assets/sky_gp.jpg'),
-    loadSpriteTex('./assets/sky_tokyo.jpg')
+    loadSpriteTex('./assets/sky_tokyo.jpg'),
+    loadSpriteTex('./assets/sky_wasteland.jpg')
   ];
   const cockpitImg = new Image();
   let cockpitImgReady = false;
   cockpitImg.onload = () => { cockpitImgReady = true; };
   cockpitImg.src = './assets/cockpit_interior.png';
+  const cockpitDeathImg = new Image();
+  let cockpitDeathReady = false;
+  cockpitDeathImg.onload = () => { cockpitDeathReady = true; };
+  cockpitDeathImg.src = './assets/cockpit_death.png';
 
   // ── Course Definitions ────────────────────────────────────────────────────
   const COURSES = [
@@ -194,6 +215,24 @@
       hillAmp1: 5.6, hillFreq1: 0.0070, hillAmp2: 2.5, hillFreq2: 0.0150,
       bankScale: 0.28,
       neonColors: [0x00e8ff, 0xff2a9d, 0xff8c1a, 0x20ffaa, 0x9b5cff]
+    },
+    {
+      id: 3,
+      name: 'FURY WASTELAND',
+      deathRace: true,
+      skyTop: '#6b2a10',
+      skyMid: '#b8501c',
+      skyHorizon: '#e88b3a',
+      fogColor: 0xa64e22,
+      fogDensity: 0.0020,
+      ambient: 0xffc088,
+      sunColor: 0xff9438,
+      sunIntensity: 2.55,
+      defaultRain: false,
+      curveAmp1: 21, curveFreq1: 0.0046, curveAmp2: 11, curveFreq2: 0.0102,
+      hillAmp1: 7.4, hillFreq1: 0.0062, hillAmp2: 3.2, hillFreq2: 0.0132,
+      bankScale: 0.26,
+      neonColors: [0xff5500, 0xffaa00, 0xff2200]
     }
   ];
 
@@ -234,7 +273,9 @@
   }
 
   // ── Game State ────────────────────────────────────────────────────────────
-  const RACE_DIST_M = 4023; // 2.50 miles
+  const RACE_DIST_M = 16093; // 10.00 miles (3 full laps)
+  const TOTAL_LAPS = 3;
+  const LAP_DIST_M = RACE_DIST_M / TOTAL_LAPS;
   const ROAD_W = 19.0;
   const HALF_ROAD = ROAD_W * 0.5;
   const LANE_MAX = HALF_ROAD - 2.2;
@@ -246,7 +287,15 @@
     camMode: 0,        // 0: 3rd-Person Chase, 1: 1st-Person Hypercar Cockpit
     tiltOn: false,
     tiltSteer: 0,
+    wheelSteer: 0,
     autoGas: true,
+    deathRace: false,
+    wrecks: 0,
+    missiles: 4,
+    missileMax: 4,
+    missileRegenTimer: 0,
+    gunCooldown: 0,
+    muzzleFlashTimer: 0,
     rainOn: true,
     sfxOn: true,
     voiceOn: true,
@@ -323,8 +372,9 @@
   function playVoice(key, force = false) {
     if (!state.voiceOn) return;
     const now = state.time;
-    if (!force && (now - state.lastVoiceTime < 8.5)) return;
-    if (activeVoiceEl && !activeVoiceEl.paused && !force) return;
+    if (key !== 'start' && (now - state.lastVoiceTime < 4.5)) return;
+    if (!force && (now - state.lastVoiceTime < 9.0)) return;
+    if (activeVoiceEl && !activeVoiceEl.paused && key !== 'start') return;
     if (!force && state.recentVoices.includes(key)) return;
 
     const meta = VOICE_CLIPS[key];
@@ -1114,15 +1164,16 @@
     sunLight.color.setHex(course.sunColor);
     sunLight.intensity = course.sunIntensity;
 
-    groundMat.color.setHex(courseIdx === 0 ? 0xb8d492 : (courseIdx === 1 ? 0x86a870 : 0x182234));
-    groundMat.emissive.setHex(courseIdx === 0 ? 0x1d3014 : (courseIdx === 1 ? 0x122010 : 0x060b16));
-    roadMat.color.setHex(courseIdx === 2 ? 0x1c202a : 0x2c3038);
-    roadMat.roughness = (courseIdx === 2 || state.rainOn) ? 0.14 : 0.62;
+    groundMat.color.setHex(courseIdx === 0 ? 0xb8d492 : (courseIdx === 1 ? 0x86a870 : (courseIdx === 3 ? 0xb86834 : 0x182234)));
+    groundMat.emissive.setHex(courseIdx === 0 ? 0x1d3014 : (courseIdx === 1 ? 0x122010 : (courseIdx === 3 ? 0x3b1808 : 0x060b16)));
+    roadMat.color.setHex(courseIdx === 2 ? 0x1c202a : (courseIdx === 3 ? 0x3a2c22 : 0x2c3038));
+    roadMat.roughness = (courseIdx === 2 || state.rainOn) ? 0.14 : (courseIdx === 3 ? 0.82 : 0.62);
     barrierGlassL.visible = (courseIdx === 2);
     barrierGlassR.visible = false;
 
     if (courseIdx === 0) { reflMat.color.setHex(0xfff4dd); reflMat.opacity = state.rainOn ? 0.38 : 0.10; }
     else if (courseIdx === 1) { reflMat.color.setHex(0xffd2a0); reflMat.opacity = state.rainOn ? 0.42 : 0.18; }
+    else if (courseIdx === 3) { reflMat.color.setHex(0xff9944); reflMat.opacity = 0.08; }
     else { reflMat.color.setHex(0xffffff); reflMat.opacity = 0.56; }
 
     buildSkyDome(course);
@@ -1242,6 +1293,58 @@
           sign.position.set(0, 10.3, 0.72); seg.add(sign);
         }
 
+      } else if (courseIdx === 3) {
+        // ── COURSE 3: FURY WASTELAND (Apocalyptic Desert Canyon, Rust Barricades & Burning Oil Barrels!) ──
+        const mesaMat = new THREE.MeshStandardMaterial({ color: 0x9c4d24, roughness: 0.95, metalness: 0.04 });
+        const rustMat = new THREE.MeshStandardMaterial({ color: 0x4c2818, roughness: 0.82, metalness: 0.55 });
+        [-1, 1].forEach((side) => {
+          // Low desert sand dunes along far horizon (keeps photorealistic canyon sky unobstructed!)
+          if (i % 3 === (side > 0 ? 0 : 1)) {
+            const dune = new THREE.Mesh(new THREE.SphereGeometry(24, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), mesaMat);
+            dune.scale.set(1.8, 0.18, 1.4);
+            dune.position.set(side * (HALF_ROAD + 52 + (i % 3) * 12), -2.2, 0);
+            seg.add(dune);
+          }
+          // Rusted spiked steel scrap barricades along shoulder
+          if (i % 2 === 0) {
+            const wall = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.2, 10.5), rustMat);
+            wall.position.set(side * (HALF_ROAD + 3.2), 1.1, 0);
+            wall.rotation.z = side * 0.12;
+            seg.add(wall);
+            for (let sp = -3; sp <= 3; sp += 2) {
+              const spike = new THREE.Mesh(new THREE.ConeGeometry(0.24, 1.8, 4), steelMat);
+              spike.position.set(side * (HALF_ROAD + 2.9), 2.7, sp * 1.4);
+              spike.rotation.z = -side * 0.32;
+              seg.add(spike);
+            }
+          }
+          // Flaming oil drums & desert dust plumes
+          if (i % 3 === (side > 0 ? 1 : 0)) {
+            const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.65, 1.5, 8), rustMat);
+            drum.position.set(side * (HALF_ROAD + 4.8), 0.75, -4);
+            seg.add(drum);
+            const flame = new THREE.Sprite(new THREE.SpriteMaterial({
+              map: fireExplosionTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.88
+            }));
+            flame.position.set(side * (HALF_ROAD + 4.8), 2.5, -4);
+            flame.scale.set(3.2, 3.6, 1);
+            seg.add(flame);
+          }
+        });
+        if (i % 5 === 2) {
+          const gantry = new THREE.Mesh(new THREE.BoxGeometry(ROAD_W + 7, 1.1, 1.2), rustMat);
+          gantry.position.set(0, 9.8, 0); seg.add(gantry);
+          const sign = makeNeonSignMesh('FURY ROAD // WAR ZONE', 0xff5500, 11.4, 2.4);
+          sign.position.set(0, 9.9, 0.7); seg.add(sign);
+        }
+        if (i % 4 === 0) {
+          const dust = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeCloudTex, color: 0xd98448, transparent: true, opacity: 0.24, depthWrite: false }));
+          dust.position.set((i % 2 === 0 ? 1 : -1) * (HALF_ROAD + 28), 5.5, 0);
+          dust.scale.set(46, 18, 1);
+          seg.add(dust);
+          fogBanks.push({ sp: dust, baseX: dust.position.x, phase: i * 1.3 });
+        }
+
       } else {
         // ── COURSE 2: TOKYO BAY EXPRESS (Open Waterfront Skyline on Right, Staggered Glass Towers on Left!) ──
         [-1, 1].forEach((side) => {
@@ -1282,9 +1385,10 @@
         }
       }
 
+      const initWorldS = state.worldDist + (i - 1) * SEG_LEN;
       seg.position.z = ROAD_Z_NEAR - i * SEG_LEN;
       sceneryGroup.add(seg);
-      segments.push({ group: seg });
+      segments.push({ group: seg, worldS: initWorldS });
     }
 
     skyBlimp = new THREE.Group();
@@ -1294,6 +1398,105 @@
     skyBlimp.add(hull, ledStrip);
     skyBlimp.position.set(34, 62, -230);
     sceneryGroup.add(skyBlimp);
+  }
+
+  // ── Death Race Combat System: Twin Miniguns & Homing Warhead Missiles ─────
+  const projectiles = [];
+  const tracerGeo = new THREE.BoxGeometry(0.18, 0.18, 4.2);
+  const tracerMat = new THREE.MeshBasicMaterial({ color: 0xffdd55 });
+  const missileGeo = new THREE.CylinderGeometry(0.18, 0.22, 2.4, 8);
+  missileGeo.rotateX(Math.PI / 2);
+  const missileMat = new THREE.MeshBasicMaterial({ color: 0xff5511 });
+
+  function playGunShot() {
+    if (!audioReady || !state.sfxOn) return;
+    const now = audioCtx.currentTime;
+    const src = audioCtx.createBufferSource();
+    src.buffer = makeNoiseBuffer(audioCtx, 0.08, false);
+    const flt = audioCtx.createBiquadFilter();
+    flt.type = 'bandpass'; flt.frequency.setValueAtTime(1100, now); flt.Q.value = 1.4;
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.32, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+    src.connect(flt); flt.connect(g); g.connect(masterGain);
+    src.start(now); src.stop(now + 0.08);
+  }
+
+  function playMissileLaunch() {
+    if (!audioReady || !state.sfxOn) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(340, now);
+    osc.frequency.exponentialRampToValueAtTime(95, now + 0.55);
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.28, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.58);
+    osc.connect(g); g.connect(masterGain);
+    osc.start(now); osc.stop(now + 0.6);
+  }
+
+  function fireMinigunBurst() {
+    if (!state.deathRace || !state.running || state.finished) return;
+    state.gunCooldown = 0.095;
+    state.muzzleFlashTimer = 0.08;
+    playGunShot();
+    [-0.95, 0.95].forEach((sideX) => {
+      const m = new THREE.Mesh(tracerGeo, tracerMat);
+      m.position.set(state.playerX + sideX, 1.25, -2.5);
+      scene.add(m);
+      projectiles.push({
+        type: 'bullet',
+        mesh: m,
+        dist: state.worldDist + 3.0,
+        laneX: state.playerX + sideX,
+        speed: state.speed + 230,
+        life: 1.1
+      });
+    });
+  }
+
+  function fireHomingMissile() {
+    if (!state.deathRace || !state.running || state.finished) return;
+    if (state.missiles <= 0) { showToast('RELOADING MISSILES...'); return; }
+    state.missiles -= 1;
+    playMissileLaunch();
+    // Lock onto nearest raider ahead
+    let target = null, bestD = 9999;
+    rivals.forEach((rv) => {
+      const d = rv.dist - state.worldDist;
+      if (d > 4 && d < 240 && d < bestD) { bestD = d; target = rv; }
+    });
+    const m = new THREE.Mesh(missileGeo, missileMat);
+    m.position.set(state.playerX, 1.65, -2.2);
+    scene.add(m);
+    projectiles.push({
+      type: 'missile',
+      mesh: m,
+      dist: state.worldDist + 3.0,
+      laneX: state.playerX,
+      speed: state.speed + 155,
+      target,
+      life: 2.8
+    });
+    showToast(target ? 'HOMING MISSILE LOCKED!' : 'WARHEAD LAUNCHED!');
+  }
+
+  function applyVehicleSkinsForCourse(isDeath) {
+    if (playerCar && playerCar.userData.carBody) {
+      playerCar.userData.carBody.material.map = isDeath ? deathPlayerTex : playerCarTex;
+      playerCar.userData.carBody.material.needsUpdate = true;
+      playerCar.userData.carBody.scale.set(isDeath ? 1.14 : 1.0, isDeath ? 1.24 : 1.0, 1);
+    }
+    rivals.forEach((rv, i) => {
+      if (rv.mesh && rv.mesh.userData.carBody) {
+        rv.mesh.userData.carBody.material.map = isDeath
+          ? raiderTexList[i % raiderTexList.length]
+          : rivalCarTexList[i % rivalCarTexList.length];
+        rv.mesh.userData.carBody.material.needsUpdate = true;
+        rv.mesh.userData.carBody.scale.set(isDeath ? 1.14 : 1.0, isDeath ? 1.18 : 1.0, 1);
+      }
+    });
   }
 
   // ── Volumetric VFX Pools: Tire Smoke, Fireball Explosions, Sparks & Rain ──
@@ -1562,15 +1765,48 @@
       ctx.restore();
     }
 
-    if (cockpitImgReady) {
+    const activeCockpitImg = (state.deathRace && cockpitDeathReady) ? cockpitDeathImg : cockpitImg;
+    const activeCockpitReady = (state.deathRace && cockpitDeathReady) ? cockpitDeathReady : cockpitImgReady;
+
+    if (state.deathRace) {
+      // Combat gun-sight reticle in open center windshield
+      const cx = w * 0.5, cy = h * 0.43;
+      ctx.save();
+      ctx.strokeStyle = state.muzzleFlashTimer > 0 ? 'rgba(255,220,80,0.92)' : 'rgba(255,110,30,0.65)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(cx, cy, 22, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(cx - 32, cy); ctx.lineTo(cx - 12, cy);
+      ctx.moveTo(cx + 12, cy); ctx.lineTo(cx + 32, cy);
+      ctx.moveTo(cx, cy - 32); ctx.lineTo(cx, cy - 12);
+      ctx.moveTo(cx, cy + 12); ctx.lineTo(cx, cy + 32);
+      ctx.stroke();
+      if (state.muzzleFlashTimer > 0) {
+        [-1, 1].forEach((side) => {
+          const fx = w * (0.5 + side * 0.23), fy = h * 0.66;
+          const grd = ctx.createRadialGradient(fx, fy, 4, fx, fy, 52);
+          grd.addColorStop(0, 'rgba(255,250,200,0.95)');
+          grd.addColorStop(0.45, 'rgba(255,130,20,0.75)');
+          grd.addColorStop(1, 'rgba(255,60,0,0)');
+          ctx.fillStyle = grd;
+          ctx.beginPath(); ctx.arc(fx, fy, 52, 0, Math.PI * 2); ctx.fill();
+        });
+      }
+      ctx.restore();
+    }
+
+    if (activeCockpitReady) {
       const vibX = (Math.random() - 0.5) * Math.min(2.2, state.speed * 0.012) - state.steer * 10;
       const vibY = (Math.random() - 0.5) * Math.min(1.6, state.speed * 0.009);
-      const pad = 16;
-      ctx.drawImage(cockpitImg, -pad + vibX, -pad + vibY, w + pad * 2, h + pad * 2);
+      const pad = 18;
+      // Seal roof tightly to top edge (y = -pad) while extending height 22% down so dashboard sits low & windshield is wide-open!
+      const drawY = -Math.round(h * 0.04) + vibY;
+      const drawH = Math.round(h * 1.24);
+      ctx.drawImage(activeCockpitImg, -pad + vibX, drawY, w + pad * 2, drawH);
 
       const podX = w * 0.5 + vibX;
-      const podY = h * 0.595 + vibY;
-      const podW = Math.min(w * 0.16, 210);
+      const podY = h * 0.80 + vibY;
+      const podW = Math.min(w * 0.16, 200);
       const podH = podW * 0.34;
 
       ctx.save();
@@ -1647,11 +1883,16 @@
   function selectCourse(idx, resetRace = false) {
     state.courseIdx = Math.max(0, Math.min(COURSES.length - 1, idx));
     const c = COURSES[state.courseIdx];
+    state.deathRace = !!c.deathRace;
     hudCourseName.textContent = c.name;
     state.rainOn = c.defaultRain;
-    btnRain.classList.toggle('active', state.rainOn);
+    if (btnRain) btnRain.classList.toggle('active', state.rainOn);
+    if (weaponPad) weaponPad.classList.toggle('show', state.deathRace);
+    if (hudWrecksWrap) hudWrecksWrap.style.display = state.deathRace ? 'inline' : 'none';
+    if (menuDrawer) menuDrawer.classList.remove('open');
     document.querySelectorAll('.hud-btn[data-course]').forEach((b) => b.classList.toggle('active', Number(b.dataset.course) === state.courseIdx));
     document.querySelectorAll('.track-card').forEach((card) => card.classList.toggle('selected', Number(card.dataset.course) === state.courseIdx));
+    applyVehicleSkinsForCourse(state.deathRace);
     buildCourseScenery(state.courseIdx);
     updateTrackOrigin();
     updateCurvedRoadRibbons();
@@ -1665,14 +1906,18 @@
     state.bestMph = 0; state.finished = false; state.rank = 8; state.prevRank = 8;
     state.radioTimer = 16; state.sceneryVoiceTimer = 26; state.finalLapCalled = false;
     state.crowdCheer = 0.5; state.recentVoices = [];
+    state.wrecks = 0; state.missiles = state.missileMax; state.missileRegenTimer = 0;
+    state.gunCooldown = 0; state.muzzleFlashTimer = 0; state.wheelSteer = 0;
+    segments.forEach((seg, i) => { seg.worldS = (i - 1) * SEG_LEN; });
+    while (projectiles.length > 0) { const p = projectiles.pop(); scene.remove(p.mesh); }
 
     rivals.forEach((rv, i) => {
-      rv.dist = 36 + i * 52;
+      rv.dist = 36 + i * 58;
       rv.laneX = ((i % 3) - 1) * 4.8;
       rv.targetLaneX = rv.laneX;
       rv.speed = 56 + i * 3.8;
       rv.passedByPlayer = false;
-      rv.spinAngle = 0; rv.spinVel = 0; rv.burnTimer = 0; rv.hitCooldown = 0;
+      rv.spinAngle = 0; rv.spinVel = 0; rv.burnTimer = 0; rv.hitCooldown = 0; rv.hp = 100;
     });
   }
 
@@ -1712,9 +1957,12 @@
     }
     if (k === 'KeyC') toggleCamMode();
     if (k === 'KeyF') toggleFullscreen();
+    if (k === 'KeyX' || k === 'KeyJ') state.keys.gun = true;
+    if (k === 'KeyM' || k === 'KeyK') fireHomingMissile();
     if (k === 'Digit1') selectCourse(0, false);
     if (k === 'Digit2') selectCourse(1, false);
     if (k === 'Digit3') selectCourse(2, false);
+    if (k === 'Digit4') selectCourse(3, false);
   });
 
   window.addEventListener('keyup', (e) => {
@@ -1723,6 +1971,7 @@
     if (k === 'ArrowRight' || k === 'KeyD') state.keys.right = false;
     if (k === 'ArrowUp' || k === 'KeyW') state.keys.up = false;
     if (k === 'ArrowDown' || k === 'KeyS') state.keys.down = false;
+    if (k === 'KeyX' || k === 'KeyJ') state.keys.gun = false;
     if (k === 'Space' || k === 'ShiftLeft' || k === 'ShiftRight') state.keys.nitro = false;
   });
 
@@ -1761,11 +2010,52 @@
     el.addEventListener('pointercancel', up);
     el.addEventListener('pointerleave', up);
   };
-  bindPedal('t-left', 'left');
-  bindPedal('t-right', 'right');
   bindPedal('t-brake', 'down');
   bindPedal('t-nitro', 'nitro');
   bindPedal('t-gas', 'up');
+  bindPedal('t-gun', 'gun');
+  const btnMissile = document.getElementById('t-missile');
+  if (btnMissile) {
+    btnMissile.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); initAudio(); btnMissile.classList.add('pressed'); fireHomingMissile();
+    });
+    const upM = () => btnMissile.classList.remove('pressed');
+    btnMissile.addEventListener('pointerup', upM);
+    btnMissile.addEventListener('pointercancel', upM);
+    btnMissile.addEventListener('pointerleave', upM);
+  }
+  if (btnMenu && menuDrawer) {
+    btnMenu.addEventListener('click', (e) => {
+      e.stopPropagation();
+      menuDrawer.classList.toggle('open');
+      btnMenu.classList.toggle('active', menuDrawer.classList.contains('open'));
+    });
+  }
+  // Interactive Real Steering Wheel Touch/Mouse Drag Control!
+  if (wheelPad) {
+    let wheelActive = false;
+    let wheelPointerId = null;
+    const updateWheelFromEvent = (e) => {
+      const rect = wheelPad.getBoundingClientRect();
+      const cx = rect.left + rect.width * 0.5;
+      const dx = (e.clientX - cx) / (rect.width * 0.42);
+      state.wheelSteer = Math.max(-1, Math.min(1, dx));
+    };
+    wheelPad.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); initAudio();
+      wheelActive = true; wheelPointerId = e.pointerId;
+      if (wheelPad.setPointerCapture) { try { wheelPad.setPointerCapture(e.pointerId); } catch (_) {} }
+      updateWheelFromEvent(e);
+    });
+    wheelPad.addEventListener('pointermove', (e) => {
+      if (!wheelActive || (wheelPointerId !== null && e.pointerId !== wheelPointerId)) return;
+      e.preventDefault();
+      updateWheelFromEvent(e);
+    });
+    const releaseWheel = () => { wheelActive = false; wheelPointerId = null; state.wheelSteer = 0; };
+    wheelPad.addEventListener('pointerup', releaseWheel);
+    wheelPad.addEventListener('pointercancel', releaseWheel);
+  }
 
   function onResize() {
     const w = window.innerWidth, h = window.innerHeight;
@@ -1806,10 +2096,25 @@
         state.speed = Math.max(8, state.speed - dt * 14);
       }
 
-      // Keyboard/Touch + Phone Tilt Steering + Centrifugal Corner Pull
+      // Interactive Steering Wheel + Keyboard + Phone Tilt Steering + Centrifugal Pull
       const keySteer = (state.keys.right ? 1 : 0) - (state.keys.left ? 1 : 0);
-      const combinedSteer = Math.max(-1, Math.min(1, keySteer + (state.tiltOn ? state.tiltSteer : 0)));
+      const combinedSteer = Math.max(-1, Math.min(1, keySteer + state.wheelSteer + (state.tiltOn ? state.tiltSteer : 0)));
       state.steer += (combinedSteer - state.steer) * Math.min(1, dt * 11);
+
+      // Death Race Weapons Update (Minigun & Missile Regeneration)
+      if (state.gunCooldown > 0) state.gunCooldown -= dt;
+      if (state.muzzleFlashTimer > 0) state.muzzleFlashTimer -= dt;
+      if (state.deathRace) {
+        if (state.keys.gun && state.gunCooldown <= 0) fireMinigunBurst();
+        if (state.missiles < state.missileMax) {
+          state.missileRegenTimer += dt;
+          if (state.missileRegenTimer >= 10.0) {
+            state.missileRegenTimer = 0;
+            state.missiles += 1;
+            showToast('MISSILE READY!');
+          }
+        }
+      }
 
       // Spin-out angular physics decay
       if (Math.abs(state.spinVel) > 0.05 || Math.abs(state.spinAngle) > 0.02) {
@@ -1880,13 +2185,15 @@
     updateTrackOrigin();
     updateCurvedRoadRibbons();
 
-    // 2. Position Scenery Along Curves & Hills
-    const baseWrap = Math.floor(state.worldDist / SEG_LEN);
+    // 2. Smooth Persistent Scenery Streaming (Zero-Jump Recycling Behind Camera!)
+    const totalSpan = NUM_SEGS * SEG_LEN;
     for (let i = 0; i < NUM_SEGS; i++) {
-      const segWorldS = (baseWrap + i - 1) * SEG_LEN;
-      const tr = getLocalTrack(segWorldS - state.worldDist);
-      segments[i].group.position.set(tr.x, tr.y, tr.z);
-      segments[i].group.rotation.set(tr.pitch, tr.yaw, tr.bank);
+      const seg = segments[i];
+      while (seg.worldS < state.worldDist - SEG_LEN) seg.worldS += totalSpan;
+      while (seg.worldS > state.worldDist + totalSpan - SEG_LEN) seg.worldS -= totalSpan;
+      const tr = getLocalTrack(seg.worldS - state.worldDist);
+      seg.group.position.set(tr.x, tr.y, tr.z);
+      seg.group.rotation.set(tr.pitch, tr.yaw, tr.bank);
     }
     if (skyBlimp) {
       const trFar = getLocalTrack(195);
@@ -1986,18 +2293,32 @@
             rv.hitCooldown = 1.4;
             const pushDir = state.playerX >= rv.laneX ? 1 : -1;
             const relSpeed = Math.abs(state.speed - rv.speed);
-            // Spin both cars + fireball explosion!
-            rv.spinVel = -pushDir * (8.5 + relSpeed * 0.12);
-            rv.laneX = Math.max(-LANE_MAX, Math.min(LANE_MAX, rv.laneX - pushDir * 2.8));
-            rv.burnTimer = 3.5;
-            state.spinVel = pushDir * Math.min(10.5, 5.2 + relSpeed * 0.14);
-            state.playerX = Math.max(-LANE_MAX, Math.min(LANE_MAX, state.playerX + pushDir * 1.9));
-            state.speed = Math.max(22, state.speed * 0.62);
-            state.damageSmokeTimer = 3.6;
-
-            triggerCrashExplosion((state.playerX + rx) * 0.5, (py + ry) * 0.5 + 0.5, tr.z * 0.5);
-            showToast('FIREBALL CRASH — SPIN OUT!');
-            playVoice('crash', true);
+            if (state.deathRace) {
+              // Armored War-Rig Ramming: Knock raiders flying into fireball wrecks!
+              rv.spinVel = -pushDir * 15.0;
+              rv.laneX = Math.max(-LANE_MAX, Math.min(LANE_MAX, rv.laneX - pushDir * 4.8));
+              rv.burnTimer = 5.0;
+              rv.hp = 0;
+              rv.speed = Math.max(12, rv.speed * 0.35);
+              state.speed = Math.max(38, state.speed * 0.88);
+              state.wrecks += 1;
+              state.score += 500;
+              triggerCrashExplosion(rx, ry + 0.8, tr.z);
+              showToast('ARMOR RAM — RAIDER WRECKED +500!');
+              playVoice('crash', true);
+            } else {
+              // Spin both cars + fireball explosion!
+              rv.spinVel = -pushDir * (8.5 + relSpeed * 0.12);
+              rv.laneX = Math.max(-LANE_MAX, Math.min(LANE_MAX, rv.laneX - pushDir * 2.8));
+              rv.burnTimer = 3.5;
+              state.spinVel = pushDir * Math.min(10.5, 5.2 + relSpeed * 0.14);
+              state.playerX = Math.max(-LANE_MAX, Math.min(LANE_MAX, state.playerX + pushDir * 1.9));
+              state.speed = Math.max(22, state.speed * 0.62);
+              state.damageSmokeTimer = 3.6;
+              triggerCrashExplosion((state.playerX + rx) * 0.5, (py + ry) * 0.5 + 0.5, tr.z * 0.5);
+              showToast('FIREBALL CRASH — SPIN OUT!');
+              playVoice('crash', true);
+            }
           }
         }
 
@@ -2027,6 +2348,57 @@
       playVoice('lead', true);
     }
     state.prevRank = state.rank;
+
+    // 4b. Update Death Race Projectiles (Minigun Tracers & Homing Missiles)
+    for (let pi = projectiles.length - 1; pi >= 0; pi--) {
+      const pr = projectiles[pi];
+      pr.life -= dt;
+      pr.dist += pr.speed * dt;
+      if (pr.type === 'missile' && pr.target) {
+        pr.laneX += (pr.target.laneX - pr.laneX) * Math.min(1, dt * 7.5);
+      }
+      const relD = pr.dist - state.worldDist;
+      const tr = getLocalTrack(Math.max(0, relD));
+      const px = tr.x + pr.laneX * Math.cos(tr.bank);
+      const pyP = tr.y + pr.laneX * Math.sin(tr.bank) + (pr.type === 'missile' ? 1.35 : 1.15);
+      pr.mesh.position.set(px, pyP, tr.z);
+      pr.mesh.rotation.set(tr.pitch, tr.yaw, 0);
+      if (pr.type === 'missile' && Math.random() < 0.85) {
+        spawnVfx('fire', px, pyP, tr.z + 1.2, 0, 0.8, 4, 1.1, 0.25, 0.85);
+        spawnVfx('smoke', px, pyP, tr.z + 1.8, 0, 1.2, 6, 1.3, 0.45, 0.55);
+      }
+
+      let hit = false;
+      for (let ri = 0; ri < rivals.length; ri++) {
+        const rv = rivals[ri];
+        if (Math.abs(rv.dist - pr.dist) < (pr.type === 'missile' ? 7.5 : 5.5) && Math.abs(rv.laneX - pr.laneX) < (pr.type === 'missile' ? 3.2 : 2.3)) {
+          hit = true;
+          if (pr.type === 'missile') {
+            rv.hp = 0; rv.burnTimer = 5.5; rv.spinVel = (Math.random() > 0.5 ? 1 : -1) * 16;
+            rv.speed = Math.max(12, rv.speed * 0.28);
+            state.wrecks += 1; state.score += 750;
+            triggerCrashExplosion(px, pyP, tr.z);
+            showToast('DIRECT HIT — RAIDER DESTROYED +750!');
+            playVoice('crash', true);
+          } else {
+            rv.hp = (rv.hp === undefined ? 100 : rv.hp) - 22;
+            spawnVfx('fire', px, pyP, tr.z, 0, 1.5, 4, 1.2, 0.22, 0.9);
+            if (rv.hp <= 0 && rv.burnTimer <= 0.1) {
+              rv.burnTimer = 4.5; rv.spinVel = (Math.random() > 0.5 ? 1 : -1) * 13;
+              rv.speed = Math.max(14, rv.speed * 0.38);
+              state.wrecks += 1; state.score += 400;
+              triggerCrashExplosion(px, pyP, tr.z);
+              showToast('MINIGUN TAKEDOWN +400!');
+            }
+          }
+          break;
+        }
+      }
+      if (hit || pr.life <= 0 || relD > 280) {
+        scene.remove(pr.mesh);
+        projectiles.splice(pi, 1);
+      }
+    }
 
     // 5. Update Volumetric Smoke / Fire / Spray VFX Pool & Rain
     for (let i = 0; i < VFX_POOL; i++) {
@@ -2084,11 +2456,18 @@
       camera.rotation.z += (playerBank * 0.55 - state.steer * 0.04);
     }
 
-    // 8. Update HUD, Gauges, Cockpit & Audio
+    // 8. Update HUD, Gauges, Steering Wheel Visual, Cockpit & Audio
+    const curLap = Math.min(TOTAL_LAPS, 1 + Math.floor(state.worldDist / LAP_DIST_M));
     hudPos.textContent = ordinal(state.rank);
+    if (hudLap) hudLap.textContent = `${curLap}/${TOTAL_LAPS}`;
     hudDist.textContent = `${Math.max(0, (RACE_DIST_M - state.worldDist) / 1609.344).toFixed(2)} mi`;
     hudScore.textContent = state.score.toLocaleString();
     hudBest.textContent = `${state.bestMph} MPH`;
+    if (hudWrecks) hudWrecks.textContent = String(state.wrecks);
+    if (hudMissiles) hudMissiles.textContent = String(state.missiles);
+    if (touchWheelImg) {
+      touchWheelImg.style.transform = `rotate(${(state.steer * 68).toFixed(1)}deg)`;
+    }
 
     if (state.toastTimer > 0) {
       state.toastTimer -= dt;
@@ -2119,12 +2498,22 @@
     state.spinVel = 5.5;
     showToast('FIREBALL CRASH — SPIN OUT!');
   };
+  window.__apexSetSteer = (val) => { state.wheelSteer = Math.max(-1, Math.min(1, Number(val) || 0)); };
+  window.__apexFireGun = (on) => { state.keys.gun = !!on; if (on) fireMinigunBurst(); };
+  window.__apexFireMissile = () => { fireHomingMissile(); };
   window.__apexDebug = () => ({
     course: COURSES[state.courseIdx].name,
+    deathRace: state.deathRace,
     camMode: state.camMode,
     worldDist: Math.round(state.worldDist),
+    raceDistMiles: Number((RACE_DIST_M / 1609.344).toFixed(2)),
+    lap: Math.min(TOTAL_LAPS, 1 + Math.floor(state.worldDist / LAP_DIST_M)),
     speedMph: Math.round(state.speed * 2.23694),
-    rpm: state.rpm,
+    steer: Number(state.steer.toFixed(2)),
+    wrecks: state.wrecks,
+    missiles: state.missiles,
+    projectiles: projectiles.length,
+    segWorldS: segments.slice(0, 4).map((s) => Math.round(s.worldS)),
     voiceClips: Object.keys(VOICE_CLIPS).length
   });
 
