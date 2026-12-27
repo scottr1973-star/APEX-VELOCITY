@@ -1,9 +1,9 @@
-const CACHE_NAME = 'apex-velocity-v7-5-skins-cockpit-guns';
+const CACHE_NAME = 'apex-velocity-v9-0-pro-stock-car';
 const ASSETS = [
   './',
   './index.html',
-  './game.js?v=7.5',
-  './three_with_gltf.min.js?v=7.5',
+  './game.js?v=9.0',
+  './three_with_gltf.min.js?v=9.0',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',

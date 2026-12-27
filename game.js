@@ -1167,7 +1167,114 @@
     roughness: 0.28
   });
 
-  // ── 100% Real Sculpted 3D Photorealistic Hypercars & Armored War-Rigs ─────
+  // ── 100% Real Sculpted 3D Pro Stock-Car / GT3 Racers & Armored War-Rigs (v9.0) ─
+  function makeTireSidewallTex(rimAccentHex) {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 512;
+    const ctx = c.getContext('2d');
+    const hexStr = (h) => '#' + (h & 0xffffff).toString(16).padStart(6, '0');
+    const accCol = hexStr(rimAccentHex || 0xffd024);
+
+    // Deep tire rubber base
+    ctx.fillStyle = '#141518';
+    ctx.fillRect(0, 0, 512, 512);
+
+    const cx = 256, cy = 256;
+    // Outer tire shoulder shading
+    const rg = ctx.createRadialGradient(cx, cy, 145, cx, cy, 256);
+    rg.addColorStop(0.0, '#1e2024');
+    rg.addColorStop(0.55, '#181a1e');
+    rg.addColorStop(0.85, '#101215');
+    rg.addColorStop(1.0, '#090a0c');
+    ctx.fillStyle = rg;
+    ctx.beginPath(); ctx.arc(cx, cy, 256, 0, Math.PI * 2); ctx.fill();
+
+    // Subtle concentric sidewall ribs
+    ctx.strokeStyle = 'rgba(255,255,255,0.045)';
+    ctx.lineWidth = 2;
+    [232, 212, 180].forEach((r) => {
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+    });
+
+    // Crisp curved racing tire sidewall lettering ("APEX RACING" & "PRO SLICK")
+    const drawArcText = (text, radius, startAngle, step, color) => {
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.font = '900 24px Segoe UI, Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (let i = 0; i < text.length; i++) {
+        const a = startAngle + i * step;
+        ctx.save();
+        ctx.translate(cx + Math.cos(a) * radius, cy + Math.sin(a) * radius);
+        ctx.rotate(a + Math.PI / 2);
+        ctx.fillText(text[i], 0, 0);
+        ctx.restore();
+      }
+      ctx.restore();
+    };
+    drawArcText('APEX RACING', 206, -Math.PI * 0.78, 0.145, '#f5f7fa');
+    drawArcText('PRO SLICK', 206, Math.PI * 0.28, 0.145, '#ffe044');
+
+    // Outer painted alloy lip
+    ctx.strokeStyle = accCol;
+    ctx.lineWidth = 10;
+    ctx.beginPath(); ctx.arc(cx, cy, 158, 0, Math.PI * 2); ctx.stroke();
+
+    // Recessed dark wheel barrel & slotted brake rotor
+    ctx.fillStyle = '#0d1016';
+    ctx.beginPath(); ctx.arc(cx, cy, 152, 0, Math.PI * 2); ctx.fill();
+
+    const rotorG = ctx.createRadialGradient(cx, cy, 34, cx, cy, 126);
+    rotorG.addColorStop(0.0, '#464d58');
+    rotorG.addColorStop(0.65, '#8a94a2');
+    rotorG.addColorStop(0.92, '#5a6270');
+    rotorG.addColorStop(1.0, '#22262e');
+    ctx.fillStyle = rotorG;
+    ctx.beginPath(); ctx.arc(cx, cy, 124, 0, Math.PI * 2); ctx.fill();
+
+    // Red motorsport brake caliper visible behind spokes
+    ctx.fillStyle = '#e81c18';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 122, -0.55, 0.45);
+    ctx.arc(cx, cy, 86, 0.45, -0.55, true);
+    ctx.closePath(); ctx.fill();
+
+    // Forged 5-twin-spoke gunmetal/silver racing rim
+    for (let i = 0; i < 5; i++) {
+      const a = (i * Math.PI * 2) / 5;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(a);
+      const sg = ctx.createLinearGradient(-16, 0, 16, 0);
+      sg.addColorStop(0.0, '#8d97a6');
+      sg.addColorStop(0.5, '#eef3fa');
+      sg.addColorStop(1.0, '#6a7382');
+      ctx.fillStyle = sg;
+      ctx.beginPath();
+      ctx.moveTo(-18, -28); ctx.lineTo(-10, -152); ctx.lineTo(-2, -152); ctx.lineTo(-4, -28);
+      ctx.closePath(); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(4, -28); ctx.lineTo(2, -152); ctx.lineTo(10, -152); ctx.lineTo(18, -28);
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+
+    // Center-lock hub & lug ring
+    ctx.fillStyle = '#202630';
+    ctx.beginPath(); ctx.arc(cx, cy, 38, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = accCol;
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(cx, cy, 24, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#d8e0ec';
+    ctx.beginPath(); ctx.arc(cx, cy, 13, 0, Math.PI * 2); ctx.fill();
+
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+    return t;
+  }
+
   function makeCarLiveryTex(paintHex, accentHex, raceNum, sponsor, isDeath) {
     const c = document.createElement('canvas');
     c.width = 1024; c.height = 1024;
@@ -1184,9 +1291,9 @@
       grad.addColorStop(1.0, '#14110f');
     } else {
       grad.addColorStop(0.0, baseCol);
-      grad.addColorStop(0.55, baseCol);
-      grad.addColorStop(0.88, '#12161f');
-      grad.addColorStop(1.0, '#090c12');
+      grad.addColorStop(0.62, baseCol);
+      grad.addColorStop(0.92, '#141822');
+      grad.addColorStop(1.0, '#0a0d14');
     }
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 1024, 1024);
@@ -1238,77 +1345,174 @@
       ctx.restore();
     } else {
       ctx.save();
-      for (let i = 0; i < 1600; i++) {
+      // Fine automotive metallic flake
+      for (let i = 0; i < 1800; i++) {
         const fx = Math.random() * 1024, fy = Math.random() * 1024;
-        ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.035)';
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.045)' : 'rgba(0,0,0,0.035)';
         ctx.fillRect(fx, fy, 2, 2);
       }
+
+      // ── TOP / HOOD / ROOF HALF (x: 0..512, y: 0=FRONT NOSE .. 1024=REAR DECK) ──
+      // Sculpted crown highlight
       const crestGrad = ctx.createLinearGradient(0, 0, 512, 0);
-      crestGrad.addColorStop(0.0, 'rgba(0,0,0,0.16)');
-      crestGrad.addColorStop(0.28, 'rgba(255,255,255,0.08)');
-      crestGrad.addColorStop(0.50, 'rgba(255,255,255,0.16)');
-      crestGrad.addColorStop(0.72, 'rgba(255,255,255,0.08)');
-      crestGrad.addColorStop(1.0, 'rgba(0,0,0,0.16)');
+      crestGrad.addColorStop(0.0, 'rgba(0,0,0,0.22)');
+      crestGrad.addColorStop(0.24, 'rgba(255,255,255,0.09)');
+      crestGrad.addColorStop(0.50, 'rgba(255,255,255,0.18)');
+      crestGrad.addColorStop(0.76, 'rgba(255,255,255,0.09)');
+      crestGrad.addColorStop(1.0, 'rgba(0,0,0,0.22)');
       ctx.fillStyle = crestGrad;
       ctx.fillRect(0, 0, 512, 1024);
 
-      ctx.fillStyle = '#12151c';
-      ctx.fillRect(216, 62, 80, 290);
-      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-      ctx.lineWidth = 1.5;
-      for (let y = 66; y < 350; y += 7) {
-        ctx.beginPath(); ctx.moveTo(218, y); ctx.lineTo(294, y + 4); ctx.stroke();
-      }
-      ctx.fillStyle = accCol;
-      ctx.fillRect(204, 0, 7, 1024);
-      ctx.fillRect(301, 0, 7, 1024);
-      ctx.fillStyle = 'rgba(255,255,255,0.88)';
-      ctx.fillRect(197, 0, 3, 1024);
-      ctx.fillRect(312, 0, 3, 1024);
-
-      ctx.strokeStyle = 'rgba(8, 10, 16, 0.72)';
-      ctx.lineWidth = 2.5;
-      ctx.strokeRect(72, 40, 368, 365);
-      for (let lv = 0; lv < 7; lv++) {
-        ctx.fillStyle = '#090c12';
-        ctx.fillRect(154, 690 + lv * 26, 204, 11);
-        ctx.fillStyle = 'rgba(255,255,255,0.12)';
-        ctx.fillRect(154, 701 + lv * 26, 204, 2);
-      }
-
-      ctx.fillStyle = '#0f131b';
-      ctx.fillRect(512, 795, 512, 229);
-      ctx.fillStyle = accCol;
-      ctx.fillRect(512, 785, 512, 9);
-
-      ctx.fillStyle = '#0a0d14';
+      // Bold Pro Stock-Car diagonal hood color-blocking (pops in 3rd-person & HOOD CAM!)
+      ctx.fillStyle = '#111620';
       ctx.beginPath();
-      ctx.moveTo(645, 520); ctx.lineTo(725, 485); ctx.lineTo(740, 710); ctx.lineTo(650, 735);
+      ctx.moveTo(0, 0); ctx.lineTo(512, 0); ctx.lineTo(512, 72); ctx.lineTo(390, 158); ctx.lineTo(122, 158); ctx.lineTo(0, 72);
       ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.18)';
-      ctx.lineWidth = 2;
-      ctx.stroke();
 
-      ctx.strokeStyle = 'rgba(6, 8, 14, 0.58)';
-      ctx.lineWidth = 2.2;
-      ctx.beginPath();
-      ctx.moveTo(635, 360); ctx.lineTo(635, 785);
-      ctx.moveTo(865, 390); ctx.lineTo(865, 785);
-      ctx.stroke();
-      ctx.fillStyle = '#141820';
-      ctx.fillRect(652, 532, 34, 8);
-
-      ctx.fillStyle = 'rgba(255,255,255,0.92)';
-      ctx.fillRect(745, 545, 86, 76);
-      ctx.fillStyle = '#0c1018';
-      ctx.fillRect(745, 545, 86, 16);
+      // Dynamic V-chevron racing stripes along hood
       ctx.fillStyle = '#ffffff';
-      ctx.font = '800 10px Segoe UI, sans-serif';
+      ctx.beginPath();
+      ctx.moveTo(0, 165); ctx.lineTo(122, 305); ctx.lineTo(390, 305); ctx.lineTo(512, 165);
+      ctx.lineTo(512, 198); ctx.lineTo(400, 330); ctx.lineTo(112, 330); ctx.lineTo(0, 198);
+      ctx.closePath(); ctx.fill();
+
+      ctx.fillStyle = accCol;
+      ctx.beginPath();
+      ctx.moveTo(0, 204); ctx.lineTo(110, 336); ctx.lineTo(402, 336); ctx.lineTo(512, 204);
+      ctx.lineTo(512, 232); ctx.lineTo(408, 358); ctx.lineTo(104, 358); ctx.lineTo(0, 232);
+      ctx.closePath(); ctx.fill();
+
+      // Center carbon-fiber motorsport twin stripes running nose-to-tail
+      ctx.fillStyle = '#10141c';
+      ctx.fillRect(206, 0, 100, 1024);
+      ctx.fillStyle = accCol;
+      ctx.fillRect(194, 0, 9, 1024);
+      ctx.fillRect(309, 0, 9, 1024);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(186, 0, 4, 1024);
+      ctx.fillRect(322, 0, 4, 1024);
+
+      // Dual sculpted carbon hood heat-extractor louvers
+      [112, 344].forEach((vx) => {
+        ctx.fillStyle = '#090c12';
+        ctx.fillRect(vx, 118, 56, 118);
+        ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(vx, 118, 56, 118);
+        ctx.fillStyle = 'rgba(255,255,255,0.16)';
+        for (let vy = 128; vy < 228; vy += 14) {
+          ctx.fillRect(vx + 6, vy, 44, 5);
+        }
+      });
+
+      // Bold Hood Sponsor Wordmark (readable from chase cam & hood cam!)
+      ctx.save();
+      ctx.translate(256, 252);
+      ctx.fillStyle = 'rgba(0,0,0,0.65)';
+      ctx.font = 'italic 900 54px Segoe UI, Arial, sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(sponsor || 'APEX GT', 788, 553);
+      ctx.fillText(sponsor || 'APEX', 3, 3);
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = '#0a0d14';
+      ctx.strokeText(sponsor || 'APEX', 0, 0);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(sponsor || 'APEX', 0, 0);
+      ctx.restore();
+
+      // Roof / Decklid Pro Race Number Plate (large bold tilted stock-car numeral)
+      ctx.save();
+      ctx.translate(256, 790);
       ctx.fillStyle = '#0c1018';
-      ctx.font = '900 42px Segoe UI, sans-serif';
-      ctx.fillText(String(raceNum || '01'), 788, 594);
+      ctx.fillRect(-108, -74, 216, 148);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 5;
+      ctx.strokeRect(-108, -74, 216, 148);
+      ctx.fillStyle = accCol;
+      ctx.fillRect(-108, -74, 216, 26);
+      ctx.fillStyle = '#0c1018';
+      ctx.font = '900 18px Segoe UI, Arial, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText((sponsor || 'APEX') + ' RACING', 0, -61);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'italic 900 96px Segoe UI, Arial, sans-serif';
+      ctx.fillText(String(raceNum || '18'), -2, 16);
+      ctx.restore();
+
+      // Hood & decklid panel seams + stainless hood pins
+      ctx.strokeStyle = 'rgba(6, 8, 14, 0.78)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(58, 36, 396, 352);
+      [92, 420].forEach((px) => {
+        ctx.fillStyle = '#dce4f0';
+        ctx.beginPath(); ctx.arc(px, 68, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#111'; ctx.lineWidth = 2; ctx.stroke();
+      });
+
+      // ── LEFT & RIGHT BODY SIDES (x: 512..1024, y: 0=TOP .. 1024=BOTTOM) ──
+      // Sweeping diagonal stock-car livery slashes across fenders & doors
+      ctx.fillStyle = '#0d1119';
+      ctx.beginPath();
+      ctx.moveTo(512, 760); ctx.lineTo(1024, 520); ctx.lineTo(1024, 1024); ctx.lineTo(512, 1024);
+      ctx.closePath(); ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(512, 722); ctx.lineTo(1024, 482); ctx.lineTo(1024, 522); ctx.lineTo(512, 762);
+      ctx.closePath(); ctx.fill();
+
+      ctx.fillStyle = accCol;
+      ctx.beginPath();
+      ctx.moveTo(512, 686); ctx.lineTo(1024, 446); ctx.lineTo(1024, 484); ctx.lineTo(512, 724);
+      ctx.closePath(); ctx.fill();
+
+      // Lower carbon rocker / side-skirt aero bar
+      ctx.fillStyle = '#090c12';
+      ctx.fillRect(512, 855, 512, 169);
+      ctx.fillStyle = accCol;
+      ctx.fillRect(512, 845, 512, 10);
+
+      // Door cutlines & sculpted side aero scoop
+      ctx.strokeStyle = 'rgba(6, 8, 14, 0.72)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(648, 280); ctx.lineTo(648, 845);
+      ctx.moveTo(868, 310); ctx.lineTo(868, 845);
+      ctx.stroke();
+
+      // Large Bold Stock-Car Door Number (tilted, thick high-contrast outline!)
+      ctx.save();
+      ctx.translate(758, 560);
+      ctx.font = 'italic 900 142px Segoe UI, Arial, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 18;
+      ctx.strokeStyle = '#0a0d14';
+      ctx.strokeText(String(raceNum || '18'), 0, 0);
+      ctx.lineWidth = 8;
+      ctx.strokeStyle = '#ffffff';
+      ctx.strokeText(String(raceNum || '18'), 0, 0);
+      ctx.fillStyle = accCol;
+      ctx.fillText(String(raceNum || '18'), 0, 0);
+      ctx.restore();
+
+      // Rear quarter-panel sponsor wordmark
+      ctx.save();
+      ctx.translate(938, 635);
+      ctx.font = 'italic 900 32px Segoe UI, Arial, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 6; ctx.strokeStyle = '#080b12';
+      ctx.strokeText(sponsor || 'APEX', 0, 0);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(sponsor || 'APEX', 0, 0);
+      ctx.restore();
+
+      // Front fender contingency motorsport decal stack
+      const decColors = ['#ff2e38', '#ffd024', '#00d8ff', '#ffffff', '#38ff44'];
+      for (let d = 0; d < 5; d++) {
+        ctx.fillStyle = decColors[d];
+        ctx.fillRect(548 + (d % 2) * 38, 540 + Math.floor(d / 2) * 28, 32, 18);
+        ctx.strokeStyle = '#0a0d14'; ctx.lineWidth = 2;
+        ctx.strokeRect(548 + (d % 2) * 38, 540 + Math.floor(d / 2) * 28, 32, 18);
+      }
       ctx.restore();
     }
 
@@ -1319,25 +1523,28 @@
   }
 
   function makeSculptedCarBodyGeo(carW, carLen) {
+    // True pro stock-car / GT3 widebody side silhouette:
+    // -x = FRONT nose, +x = REAR decklid (mapped to -Z front / +Z rear via rotateY(-PI/2))
     const s = new THREE.Shape();
-    s.moveTo(-carLen * 0.50, 0.18);
-    s.lineTo(-carLen * 0.46, 0.44);
-    s.lineTo(-carLen * 0.22, 0.62);
-    s.lineTo(-carLen * 0.05, 0.66);
-    s.lineTo(carLen * 0.32, 0.72);
-    s.lineTo(carLen * 0.49, 0.68);
-    s.lineTo(carLen * 0.50, 0.24);
-    s.lineTo(-carLen * 0.50, 0.18);
+    s.moveTo(-carLen * 0.50, 0.20);  // front chin splitter
+    s.lineTo(-carLen * 0.49, 0.48);  // aggressive vertical nose / grille fascia
+    s.lineTo(-carLen * 0.42, 0.58);  // sculpted front bumper lip
+    s.lineTo(-carLen * 0.22, 0.67);  // muscular power-bulge hood
+    s.lineTo(-carLen * 0.06, 0.72);  // cowl base
+    s.lineTo(carLen * 0.30, 0.77);   // muscular rear haunch beltline
+    s.lineTo(carLen * 0.48, 0.76);   // flat rear trunk decklid
+    s.lineTo(carLen * 0.50, 0.28);   // rear diffuser drop
+    s.lineTo(-carLen * 0.50, 0.20);
     const geo = new THREE.ExtrudeGeometry(s, {
-      depth: carW * 0.82,
+      depth: carW * 0.84,
       bevelEnabled: true,
-      bevelSegments: 3,
+      bevelSegments: 4,
       steps: 1,
       bevelSize: 0.14,
-      bevelThickness: 0.14
+      bevelThickness: 0.15
     });
-    geo.translate(0, 0, -carW * 0.41);
-    geo.rotateY(Math.PI / 2);
+    geo.translate(0, 0, -carW * 0.42);
+    geo.rotateY(-Math.PI / 2); // -x -> -Z (FRONT), +x -> +Z (REAR)
     geo.computeVertexNormals();
 
     const pos = geo.attributes.position;
@@ -1346,9 +1553,9 @@
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
       const nx = Math.abs(norm.getX(i)), ny = Math.abs(norm.getY(i)), nz = Math.abs(norm.getZ(i));
-      if (nx > ny * 1.08 && nx > nz) {
-        const uSide = 0.52 + Math.max(0, Math.min(1, (z / carLen) + 0.5)) * 0.46;
-        const vSide = 0.04 + Math.max(0, Math.min(1, (y - 0.12) / 0.72)) * 0.92;
+      if (nx > ny * 1.05 && nx > nz) {
+        const uSide = 0.51 + Math.max(0, Math.min(1, (z / carLen) + 0.5)) * 0.48;
+        const vSide = 0.04 + Math.max(0, Math.min(1, (y - 0.14) / 0.74)) * 0.92;
         uv.setXY(i, uSide, vSide);
       } else {
         const uTop = 0.02 + Math.max(0, Math.min(1, (x / carW) + 0.5)) * 0.46;
@@ -1361,164 +1568,229 @@
   }
 
   function makeCanopyGeo(carW, carLen) {
+    // Sleek stock-car / GT3 greenhouse: raked windshield (-x) -> flat roof -> fastback rear glass (+x)
     const s = new THREE.Shape();
-    s.moveTo(-carLen * 0.20, 0.62);
-    s.lineTo(-carLen * 0.02, 1.06);
-    s.lineTo(carLen * 0.18, 1.04);
-    s.lineTo(carLen * 0.36, 0.68);
-    s.lineTo(-carLen * 0.20, 0.62);
+    s.moveTo(-carLen * 0.16, 0.68);
+    s.lineTo(carLen * 0.01, 1.14);
+    s.lineTo(carLen * 0.21, 1.12);
+    s.lineTo(carLen * 0.40, 0.74);
+    s.lineTo(-carLen * 0.16, 0.68);
     const geo = new THREE.ExtrudeGeometry(s, {
-      depth: carW * 0.56,
+      depth: carW * 0.60,
       bevelEnabled: true,
-      bevelSegments: 2,
+      bevelSegments: 3,
       steps: 1,
-      bevelSize: 0.09,
-      bevelThickness: 0.11
+      bevelSize: 0.08,
+      bevelThickness: 0.10
     });
-    geo.translate(0, 0, -carW * 0.28);
-    geo.rotateY(Math.PI / 2);
+    geo.translate(0, 0, -carW * 0.30);
+    geo.rotateY(-Math.PI / 2); // -x -> -Z (windshield faces FRONT!)
     geo.computeVertexNormals();
     return geo;
   }
 
   const LIVERY_PROFILES = [
-    { accent: 0xffd024, num: '07', sponsor: 'VELOX',   rust: 0x6e472b, warNum: 'X7' },
-    { accent: 0x181c24, num: '14', sponsor: 'SOLARIS', rust: 0x3a3d42, warNum: 'K9' },
+    { accent: 0x38ff24, num: '36', sponsor: 'VOLT',    rust: 0x6e472b, warNum: 'X7' },
+    { accent: 0xffd024, num: '07', sponsor: 'VELOX',   rust: 0x3a3d42, warNum: 'K9' },
     { accent: 0xffffff, num: '22', sponsor: 'KINETIC', rust: 0x7c3a20, warNum: 'M4' },
     { accent: 0xff2a38, num: '44', sponsor: 'MONZA',   rust: 0x524634, warNum: 'R2' },
     { accent: 0x00f0ff, num: '77', sponsor: 'NITRO',   rust: 0x5e3022, warNum: 'F6' },
     { accent: 0xffe23b, num: '88', sponsor: 'TURBO',   rust: 0x2f3338, warNum: 'D9' },
-    { accent: 0xff5a1f, num: '99', sponsor: 'GT-R',    rust: 0x6b4b2a, warNum: 'W1' }
+    { accent: 0xff5a1f, num: '99', sponsor: 'BLAZE',   rust: 0x6b4b2a, warNum: 'W1' }
   ];
 
   function createHypercar(paintHex, isPlayer = false, rivalIdx = 0) {
     const group = new THREE.Group();
-    const carW = isPlayer ? 2.42 : 2.34;
-    const carLen = isPlayer ? 4.65 : 4.50;
+    const carW = isPlayer ? 2.46 : 2.38;
+    const carLen = isPlayer ? 4.72 : 4.56;
     const prof = isPlayer
-      ? { accent: 0xffd22e, num: '01', sponsor: 'APEX', rust: 0x282b30, warNum: 'V8' }
+      ? { accent: 0xffd22e, num: '18', sponsor: 'APEX', rust: 0x282b30, warNum: 'V8' }
       : LIVERY_PROFILES[rivalIdx % LIVERY_PROFILES.length];
 
     const raceLiveryTex = makeCarLiveryTex(paintHex, prof.accent, prof.num, prof.sponsor, false);
     const deathLiveryTex = makeCarLiveryTex(prof.rust, 0xd99a1e, prof.warNum, 'FURY', true);
 
     const bodyPaintMat = new THREE.MeshPhysicalMaterial({
-      map: raceLiveryTex, color: 0xffffff, metalness: 0.72, roughness: 0.19,
-      clearcoat: 1.0, clearcoatRoughness: 0.05, envMapIntensity: 1.9
+      map: raceLiveryTex, color: 0xffffff, metalness: 0.28, roughness: 0.22,
+      clearcoat: 1.0, clearcoatRoughness: 0.05, envMapIntensity: 1.65
     });
     const accentTrimMat = new THREE.MeshStandardMaterial({
-      color: paintHex, metalness: 0.84, roughness: 0.18, envMapIntensity: 2.0
+      color: prof.accent, metalness: 0.80, roughness: 0.18, envMapIntensity: 2.0
+    });
+    const bodyBaseMat = new THREE.MeshPhysicalMaterial({
+      color: paintHex, metalness: 0.28, roughness: 0.22, clearcoat: 1.0, clearcoatRoughness: 0.05
     });
     const carbonMat = new THREE.MeshStandardMaterial({
-      map: carbonWeaveTex, color: 0x262c36, metalness: 0.62, roughness: 0.28
+      map: carbonWeaveTex, color: 0x242a34, metalness: 0.62, roughness: 0.28
     });
     const glassMat = new THREE.MeshPhysicalMaterial({
-      color: 0x08111e, metalness: 0.28, roughness: 0.04, clearcoat: 1.0, clearcoatRoughness: 0.03, envMapIntensity: 2.6
+      color: 0x060f1c, metalness: 0.30, roughness: 0.03, clearcoat: 1.0, clearcoatRoughness: 0.02, envMapIntensity: 2.8
     });
+    const darkFasciaMat = new THREE.MeshStandardMaterial({ color: 0x0d1016, metalness: 0.45, roughness: 0.42 });
     const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe6edf5, metalness: 0.95, roughness: 0.12 });
-    const tireMat = new THREE.MeshStandardMaterial({ color: 0x16171a, roughness: 0.88, metalness: 0.08 });
-    const rimMat = new THREE.MeshStandardMaterial({ color: 0xd0d8e4, metalness: 0.92, roughness: 0.18 });
+    const tireTreadMat = new THREE.MeshStandardMaterial({ color: 0x151619, roughness: 0.90, metalness: 0.06 });
+    const tireSideTex = makeTireSidewallTex(prof.accent);
+    const tireSideMat = new THREE.MeshStandardMaterial({ map: tireSideTex, roughness: 0.55, metalness: 0.32 });
+    const rimMat = new THREE.MeshStandardMaterial({ color: 0xd4dce8, metalness: 0.92, roughness: 0.16 });
     const caliperMat = new THREE.MeshBasicMaterial({ color: 0xff2218 });
 
+    // Sculpted Widebody Stock-Car Chassis
     const bodyMesh = new THREE.Mesh(makeSculptedCarBodyGeo(carW, carLen), bodyPaintMat);
     bodyMesh.position.set(0, 0.06, -carLen * 0.35);
     group.add(bodyMesh);
 
+    // Sleek Tinted Greenhouse + Painted Roof Cap & A-Pillar Trim
     const canopyMesh = new THREE.Mesh(makeCanopyGeo(carW, carLen), glassMat);
     canopyMesh.position.set(0, 0.06, -carLen * 0.35);
     group.add(canopyMesh);
+
+    const roofCap = new THREE.Mesh(new THREE.BoxGeometry(carW * 0.60, 0.06, carLen * 0.22), bodyBaseMat);
+    roofCap.position.set(0, 1.24, -carLen * 0.24);
+    group.add(roofCap);
+
+    // Driver-side racing window safety net
+    const winNetMat = new THREE.MeshBasicMaterial({ color: 0x11151d, wireframe: true });
+    const winNet = new THREE.Mesh(new THREE.PlaneGeometry(0.76, 0.30, 5, 3), winNetMat);
+    winNet.position.set(-carW * 0.39, 1.02, -carLen * 0.24);
+    winNet.rotation.y = -Math.PI / 2;
+    group.add(winNet);
+
+    // Aerodynamic Side Mirrors
     [-1, 1].forEach((side) => {
       const stalk = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.045, 0.08), carbonMat);
-      stalk.position.set(side * (carW * 0.48), 0.78, -carLen * 0.06);
-      const pod = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.11, 0.24), bodyPaintMat);
-      pod.position.set(side * (carW * 0.55), 0.82, -carLen * 0.04);
+      stalk.position.set(side * (carW * 0.48), 0.84, -carLen * 0.44);
+      const pod = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.11, 0.24), bodyBaseMat);
+      pod.position.set(side * (carW * 0.56), 0.88, -carLen * 0.42);
       group.add(stalk, pod);
     });
 
-    const splitter = new THREE.Mesh(new THREE.BoxGeometry(carW * 0.98, 0.09, carLen * 1.02), carbonMat);
-    splitter.position.set(0, 0.20, -carLen * 0.35);
-    group.add(splitter);
-
-    const diffuser = new THREE.Mesh(new THREE.BoxGeometry(carW * 0.86, 0.26, 0.36), carbonMat);
-    diffuser.position.set(0, 0.30, carLen * 0.15);
-    group.add(diffuser);
-
-    [-1, 1].forEach((side) => {
-      const intake = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.32, 1.25), carbonMat);
-      intake.position.set(side * (carW * 0.49), 0.56, -carLen * 0.22);
-      group.add(intake);
-      const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.11, 0.18), accentTrimMat);
-      mirror.position.set(side * (carW * 0.52), 0.90, -carLen * 0.46);
-      group.add(mirror);
+    // Sculpted Widebody Fender Flares & Wheel Arch Liners
+    const archGeo = new THREE.TorusGeometry(0.42, 0.042, 8, 16, Math.PI);
+    archGeo.rotateY(Math.PI / 2);
+    [[-carW * 0.48, -0.22], [carW * 0.48, -0.22], [-carW * 0.48, -carLen * 0.68], [carW * 0.48, -carLen * 0.68]].forEach(([ax, az]) => {
+      const flare = new THREE.Mesh(archGeo, carbonMat);
+      flare.position.set(ax, 0.26, az);
+      group.add(flare);
     });
 
-    const wingBlade = new THREE.Mesh(new THREE.BoxGeometry(carW * 1.04, 0.07, 0.44), carbonMat);
-    wingBlade.position.set(0, 1.22, carLen * 0.12);
-    wingBlade.rotation.x = 0.08;
+    // Full-Length Carbon Front Splitter & Side Skirts
+    const splitter = new THREE.Mesh(new THREE.BoxGeometry(carW * 1.04, 0.08, carLen * 1.05), carbonMat);
+    splitter.position.set(0, 0.19, -carLen * 0.36);
+    group.add(splitter);
+
+    // Recessed Front Honeycomb Grille & Tow Strap
+    const frontGrille = new THREE.Mesh(new THREE.BoxGeometry(carW * 0.68, 0.24, 0.10), darkFasciaMat);
+    frontGrille.position.set(0, 0.38, -carLen * 0.88);
+    group.add(frontGrille);
+    const towStrap = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.06, 0.12), new THREE.MeshBasicMaterial({ color: 0xff2230 }));
+    towStrap.position.set(carW * 0.24, 0.29, -carLen * 0.90);
+    group.add(towStrap);
+
+    // Recessed Rear Fascia Panel + Multi-Fin Carbon Diffuser
+    const rearFascia = new THREE.Mesh(new THREE.BoxGeometry(carW * 0.92, 0.36, 0.10), darkFasciaMat);
+    rearFascia.position.set(0, 0.62, carLen * 0.18);
+    group.add(rearFascia);
+    const diffuser = new THREE.Mesh(new THREE.BoxGeometry(carW * 0.90, 0.24, 0.34), carbonMat);
+    diffuser.position.set(0, 0.28, carLen * 0.16);
+    group.add(diffuser);
+    [-0.52, -0.26, 0, 0.26, 0.52].forEach((dfx) => {
+      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.20, 0.28), darkFasciaMat);
+      fin.position.set(dfx, 0.26, carLen * 0.20);
+      group.add(fin);
+    });
+
+    // Side Aero Intakes
+    [-1, 1].forEach((side) => {
+      const intake = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.30, 1.28), carbonMat);
+      intake.position.set(side * (carW * 0.50), 0.54, -carLen * 0.26);
+      group.add(intake);
+    });
+
+    // Pro GT3 Swan-Neck Carbon Rear Wing with Painted Endplates
+    const wingBlade = new THREE.Mesh(new THREE.BoxGeometry(carW * 1.06, 0.075, 0.48), carbonMat);
+    wingBlade.position.set(0, 1.26, carLen * 0.14);
+    wingBlade.rotation.x = 0.09;
     group.add(wingBlade);
     [-0.58, 0.58].forEach((sx) => {
-      const strut = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.46, 0.26), carbonMat);
-      strut.position.set(sx, 0.98, carLen * 0.08);
+      const strut = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.50, 0.28), carbonMat);
+      strut.position.set(sx, 1.00, carLen * 0.10);
       group.add(strut);
     });
     [-1, 1].forEach((side) => {
-      const endplate = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.26, 0.52), accentTrimMat);
-      endplate.position.set(side * (carW * 0.52), 1.20, carLen * 0.12);
+      const endplate = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.30, 0.56), accentTrimMat);
+      endplate.position.set(side * (carW * 0.53), 1.23, carLen * 0.14);
       group.add(endplate);
     });
 
-    const tailBar = new THREE.Mesh(new THREE.BoxGeometry(carW * 0.86, 0.11, 0.08), new THREE.MeshBasicMaterial({ color: 0xff1e18 }));
-    tailBar.position.set(0, 0.68, carLen * 0.19);
-    group.add(tailBar);
+    // Multi-Element 3D LED Taillights + Center Brake Light
+    const tailLedMat = new THREE.MeshBasicMaterial({ color: 0xff1e18 });
+    const tailInnerMat = new THREE.MeshBasicMaterial({ color: 0xff6a24 });
+    [-carW * 0.31, carW * 0.31].forEach((tx) => {
+      const tOuter = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.14, 0.07), tailLedMat);
+      tOuter.position.set(tx, 0.68, carLen * 0.21);
+      const tInner = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.05, 0.08), tailInnerMat);
+      tInner.position.set(tx, 0.68, carLen * 0.215);
+      group.add(tOuter, tInner);
+    });
+    const tailCenter = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.05, 0.07), tailLedMat);
+    tailCenter.position.set(0, 0.72, carLen * 0.21);
+    group.add(tailCenter);
 
-    const hlMat = new THREE.MeshBasicMaterial({ color: 0xeef8ff });
+    // Aggressive Dual-Projector LED Headlights + DRL Brows
+    const hlMat = new THREE.MeshBasicMaterial({ color: 0xf0f9ff });
+    const drlMat = new THREE.MeshBasicMaterial({ color: 0xffe490 });
     [-carW * 0.32, carW * 0.32].forEach((hx) => {
-      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.13, 0.12), hlMat);
-      hl.position.set(hx, 0.50, -carLen * 0.86);
-      group.add(hl);
+      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.13, 0.12), hlMat);
+      hl.position.set(hx, 0.52, -carLen * 0.87);
+      const drl = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.04, 0.13), drlMat);
+      drl.position.set(hx, 0.59, -carLen * 0.87);
+      group.add(hl, drl);
     });
 
+    // Quad Chrome Exhaust Tips + Nitro Afterburner Cones
     const flames = [];
     const flameMat = new THREE.MeshBasicMaterial({
       color: 0x44e6ff, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false
     });
-    const pipeGeo = new THREE.CylinderGeometry(0.07, 0.07, 0.28, 10);
+    const pipeGeo = new THREE.CylinderGeometry(0.075, 0.075, 0.28, 10);
     pipeGeo.rotateX(Math.PI / 2);
-    [-0.38, -0.18, 0.18, 0.38].forEach((fx) => {
+    [-0.40, -0.20, 0.20, 0.40].forEach((fx) => {
       const pipe = new THREE.Mesh(pipeGeo, chromeMat);
-      pipe.position.set(fx, 0.32, carLen * 0.22);
+      pipe.position.set(fx, 0.31, carLen * 0.23);
       group.add(pipe);
-      const f = new THREE.Mesh(new THREE.ConeGeometry(0.11, 1.45, 8), flameMat.clone());
+      const f = new THREE.Mesh(new THREE.ConeGeometry(0.11, 1.5, 8), flameMat.clone());
       f.rotation.x = Math.PI / 2;
-      f.position.set(fx, 0.32, carLen * 0.22 + 0.72);
+      f.position.set(fx, 0.31, carLen * 0.23 + 0.75);
       group.add(f);
       flames.push(f);
     });
 
+    // Pro Racing Slick Wheels with Crisp Sidewall Lettering & Forged 5-Spoke Rims
     const wheels = [];
-    const wheelGeo = new THREE.CylinderGeometry(0.41, 0.41, 0.38, 18);
+    const wheelGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.40, 22);
     wheelGeo.rotateZ(Math.PI / 2);
-    const rimGeo = new THREE.CylinderGeometry(0.27, 0.27, 0.40, 12);
-    rimGeo.rotateZ(Math.PI / 2);
-    const spokeGeo = new THREE.BoxGeometry(0.42, 0.46, 0.06);
-    [[-carW * 0.46, -0.22], [carW * 0.46, -0.22], [-carW * 0.46, -carLen * 0.68], [carW * 0.46, -carLen * 0.68]].forEach(([wx, wz]) => {
+    const wheelMats = [tireTreadMat, tireSideMat, tireSideMat];
+    const hubRingGeo = new THREE.TorusGeometry(0.28, 0.025, 6, 16);
+    hubRingGeo.rotateY(Math.PI / 2);
+    [[-carW * 0.47, -0.22], [carW * 0.47, -0.22], [-carW * 0.47, -carLen * 0.68], [carW * 0.47, -carLen * 0.68]].forEach(([wx, wz]) => {
       const wg = new THREE.Group();
-      wg.add(new THREE.Mesh(wheelGeo, tireMat), new THREE.Mesh(rimGeo, rimMat));
-      const sp1 = new THREE.Mesh(spokeGeo, rimMat);
-      const sp2 = new THREE.Mesh(spokeGeo, rimMat); sp2.rotation.x = Math.PI / 2;
-      wg.add(sp1, sp2);
-      wg.position.set(wx, 0.41, wz);
+      wg.add(new THREE.Mesh(wheelGeo, wheelMats));
+      const lip = new THREE.Mesh(hubRingGeo, accentTrimMat);
+      lip.position.x = wx < 0 ? -0.195 : 0.195;
+      wg.add(lip);
+      wg.position.set(wx, 0.42, wz);
       group.add(wg);
       wheels.push(wg);
       const cal = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.22, 0.16), caliperMat);
-      cal.position.set(wx * 0.92, 0.42, wz + 0.14);
+      cal.position.set(wx * 0.90, 0.43, wz + 0.14);
       group.add(cal);
     });
 
+    // Grounded Contact AO Shadow
     const aoShadow = new THREE.Mesh(
-      new THREE.PlaneGeometry(carW * 1.32, carLen * 1.18),
+      new THREE.PlaneGeometry(carW * 1.38, carLen * 1.22),
       new THREE.MeshBasicMaterial({
-        map: makeSoftRadialTex('rgba(0,0,0,0.88)', 'rgba(0,0,0,0.38)'),
+        map: makeSoftRadialTex('rgba(0,0,0,0.92)', 'rgba(0,0,0,0.42)'),
         transparent: true, depthWrite: false
       })
     );
@@ -1527,12 +1799,12 @@
     group.add(aoShadow);
 
     const haloMat = new THREE.SpriteMaterial({
-      map: redHaloTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.55
+      map: redHaloTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.62
     });
     const brakeHaloL = new THREE.Sprite(haloMat);
-    brakeHaloL.position.set(-carW * 0.34, 0.68, carLen * 0.22); brakeHaloL.scale.set(1.2, 0.65, 1);
+    brakeHaloL.position.set(-carW * 0.34, 0.68, carLen * 0.23); brakeHaloL.scale.set(1.25, 0.68, 1);
     const brakeHaloR = new THREE.Sprite(haloMat);
-    brakeHaloR.position.set(carW * 0.34, 0.68, carLen * 0.22); brakeHaloR.scale.set(1.2, 0.65, 1);
+    brakeHaloR.position.set(carW * 0.34, 0.68, carLen * 0.23); brakeHaloR.scale.set(1.25, 0.68, 1);
     group.add(brakeHaloL, brakeHaloR);
 
     const armorGroup = new THREE.Group();
@@ -3067,18 +3339,19 @@
   }
 
   function syncCamVisibility() {
-    btnCam.textContent = state.camMode === 1 ? '1ST CAM' : '3RD CAM';
-    btnCam.classList.toggle('active', state.camMode === 1);
-    playerCar.visible = (state.camMode === 0);
+    const camLabels = ['3RD CAM', '1ST CAM', 'HOOD CAM'];
+    btnCam.textContent = camLabels[state.camMode] || '3RD CAM';
+    btnCam.classList.toggle('active', state.camMode !== 0);
+    playerCar.visible = (state.camMode !== 1);
     cockpitCanvas.style.display = state.camMode === 1 ? 'block' : 'none';
-    gaugeCanvas.style.display = state.camMode === 0 ? 'block' : 'none';
+    gaugeCanvas.style.display = state.camMode !== 1 ? 'block' : 'none';
     if (wheelPad) wheelPad.classList.toggle('cockpit-mode', state.camMode === 1);
-    if (state.camMode === 0) cockpitCtx.clearRect(0, 0, cockpitCanvas.width, cockpitCanvas.height);
+    if (state.camMode !== 1) cockpitCtx.clearRect(0, 0, cockpitCanvas.width, cockpitCanvas.height);
     else gaugeCtx.clearRect(0, 0, gaugeCanvas.width, gaugeCanvas.height);
   }
 
   function toggleCamMode() {
-    state.camMode = (state.camMode + 1) % 2;
+    state.camMode = (state.camMode + 1) % 3;
     syncCamVisibility();
   }
 
@@ -3842,9 +4115,10 @@
     poolLightL.position.set(-HALF_ROAD + 1.2, 7.8, -14); poolLightR.position.set(HALF_ROAD - 1.2, 7.8, -22);
     if (skyMesh) { skyMesh.rotation.x = Math.atan(trackOrigin.dy) * 0.55; skyMesh.rotation.y = -trackOrigin.dx * 0.25; }
 
-    // 7. Camera Rig (3rd-Person Broadcast Chase vs 1st-Person Hypercar Cockpit!)
+    // 7. Camera Rig (0: 3rd-Person Chase, 1: 1st-Person Cockpit, 2: Pro Hood Cam!)
     const lookTr = getLocalTrack(38);
-    const targetFov = (state.camMode === 1 ? 70 : 60) + (state.speed / 120) * 14 + (state.boosting ? 7 : 0);
+    const baseFov = state.camMode === 1 ? 70 : (state.camMode === 2 ? 68 : 60);
+    const targetFov = baseFov + (state.speed / 120) * 14 + (state.boosting ? 7 : 0);
     camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 6);
     camera.updateProjectionMatrix();
 
@@ -3864,6 +4138,9 @@
         const cy = Math.max(getDesertHeight(cx, cz) + 1.5, state.owY + 3.55) + shakeY;
         camera.position.set(cx, cy, cz);
         camera.lookAt(state.owX + fwdX * 26, state.owY + 1.0, state.owZ + fwdZ * 26);
+      } else if (state.camMode === 2) {
+        camera.position.set(state.owX + fwdX * 2.15 + shakeX * 0.45, state.owY + 1.24 + shakeY * 0.45, state.owZ + fwdZ * 2.15);
+        camera.lookAt(state.owX + fwdX * 38, state.owY + 0.82, state.owZ + fwdZ * 38);
       } else {
         camera.position.set(state.owX + fwdX * 0.45 + shakeX * 0.5, state.owY + 1.28 + shakeY * 0.5, state.owZ + fwdZ * 0.45);
         camera.lookAt(state.owX + fwdX * 42, state.owY + 1.15, state.owZ + fwdZ * 42);
@@ -3875,9 +4152,14 @@
       }
       if (state.camMode === 0) {
         const pyTrack = state.playerX * Math.sin(trackOrigin.bank);
-        camera.position.set(state.playerX * 0.78 + shakeX, pyTrack + 3.45 + shakeY, 7.95);
-        camera.lookAt(lookTr.x * 0.45 + state.playerX * 0.35, lookTr.y * 0.45 + 0.55, -36);
+        camera.position.set(state.playerX * 0.78 + shakeX, pyTrack + 3.35 + shakeY, 7.65);
+        camera.lookAt(lookTr.x * 0.45 + state.playerX * 0.35, lookTr.y * 0.45 + 0.58, -36);
         camera.rotation.z += (trackOrigin.bank * 0.42 - state.steer * 0.025);
+      } else if (state.camMode === 2) {
+        const pyTrack = state.playerX * Math.sin(trackOrigin.bank);
+        camera.position.set(state.playerX + shakeX * 0.45, pyTrack + 1.22 + shakeY * 0.45, -2.18);
+        camera.lookAt(lookTr.x * 0.52 + state.playerX * 0.34 + Math.sin(state.spinAngle) * 14, lookTr.y * 0.52 + 0.68, -38);
+        camera.rotation.z += (trackOrigin.bank * 0.50 - state.steer * 0.035);
       } else {
         const pyTrack = state.playerX * Math.sin(trackOrigin.bank);
         camera.position.set(state.playerX + shakeX * 0.6, pyTrack + 1.18 + shakeY * 0.6, -0.35);
@@ -3928,7 +4210,7 @@
     return COURSES[state.courseIdx].name;
   };
   window.__apexSetCam = (mode) => {
-    state.camMode = mode ? 1 : 0;
+    state.camMode = Math.max(0, Math.min(2, Number(mode) || 0));
     syncCamVisibility();
   };
   window.__apexTriggerCrash = () => {
