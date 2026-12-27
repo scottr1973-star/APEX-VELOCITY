@@ -14,7 +14,7 @@
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
     html, body { width: 100%; height: 100%; overflow: hidden; background: #05070e; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; color: #f4f7ff; }
-    #game-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; touch-action: none; }
+    #game-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; touch-action: none; z-index: 1; }
     #lens-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 4; }
     #cockpit-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 8; }
 
@@ -216,7 +216,9 @@
     .controls-hint { margin-top: 10px; font-size: 10.5px; color: #8da8cc; letter-spacing: 0.3px; }
 
     @media (max-width: 820px) {
-      #gauge-canvas { width: 255px; height: 102px; }
+      .hud-bottom { flex-wrap: wrap; row-gap: 6px; left: 8px; right: 8px; bottom: 8px; }
+      .gauge-cluster-wrap { order: -1; width: 100%; }
+      #gauge-canvas { width: 240px; height: 96px; }
       .t-btn { width: 50px; height: 50px; font-size: 16px; }
       .t-btn.gas { width: 58px; height: 74px; }
       .t-btn.brake, .t-btn.nitro { width: 52px; height: 58px; }
@@ -319,8 +321,8 @@
     </div>
   </div>
 
-  <script src="./three_with_gltf.min.js"></script>
-  <script src="./game.js"></script>
+  <script src="./three_with_gltf.min.js?v=4.2"></script>
+  <script src="./game.js?v=4.2"></script>
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });

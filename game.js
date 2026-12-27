@@ -86,7 +86,8 @@
     powerPreference: 'high-performance',
     preserveDrawingBuffer: false
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); }, false);
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.2;
@@ -103,13 +104,13 @@
     t.wrapS = THREE.RepeatWrapping;
     t.wrapT = THREE.RepeatWrapping;
     t.repeat.set(repeatX, repeatY);
-    t.anisotropy = 8;
+    t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
     return t;
   }
   function loadSpriteTex(url) {
     const t = texLoader.load(url);
     t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = 4;
+    t.anisotropy = Math.min(2, renderer.capabilities.getMaxAnisotropy());
     return t;
   }
 
@@ -547,7 +548,8 @@
   }
 
   // ── PMREM Environment & Wet Road PBR Textures ─────────────────────────────
-  const pmremGen = new THREE.PMREMGenerator(renderer);
+  let pmremGen = null;
+  try { pmremGen = new THREE.PMREMGenerator(renderer); } catch (_) { pmremGen = null; }
   let envRT = null;
 
   function buildCourseEnvMap(course) {
@@ -571,9 +573,13 @@
     const skyTex = new THREE.CanvasTexture(skyCanvas);
     skyTex.colorSpace = THREE.SRGBColorSpace;
     envScene.add(new THREE.Mesh(new THREE.SphereGeometry(90, 28, 18), new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide })));
-    if (envRT) envRT.dispose();
-    envRT = pmremGen.fromScene(envScene, 0.03);
-    scene.environment = envRT.texture;
+    if (pmremGen) {
+      try {
+        if (envRT) envRT.dispose();
+        envRT = pmremGen.fromScene(envScene, 0.03);
+        scene.environment = envRT.texture;
+      } catch (_) {}
+    }
   }
 
   function makeSoftRadialTex(innerColor, outerColor) {
@@ -589,7 +595,7 @@
   const flashTex = makeSoftRadialTex('rgba(255,255,255,1.0)', 'rgba(190,230,255,0.4)');
 
   function makeWetRoadTextures() {
-    const W = 1024, H = 1024;
+    const W = 512, H = 512;
     const albC = document.createElement('canvas'); albC.width = W; albC.height = H;
     const aCtx = albC.getContext('2d');
     const rghC = document.createElement('canvas'); rghC.width = W; rghC.height = H;
@@ -636,7 +642,7 @@
 
     const wrap = (c, isColor) => {
       const t = new THREE.CanvasTexture(c);
-      t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+      t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping; t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
       if (isColor) t.colorSpace = THREE.SRGBColorSpace;
       return t;
     };
@@ -771,10 +777,9 @@
     return mesh;
   }
 
-  const roadMat = new THREE.MeshPhysicalMaterial({
+  const roadMat = new THREE.MeshStandardMaterial({
     map: roadTex.map, roughnessMap: roadTex.roughnessMap, normalMap: roadTex.normalMap,
-    normalScale: new THREE.Vector2(0.22, 0.22), roughness: 0.26, metalness: 0.28,
-    clearcoat: 1.0, clearcoatRoughness: 0.04, envMapIntensity: 2.6, side: THREE.DoubleSide
+    normalScale: new THREE.Vector2(0.22, 0.22), roughness: 0.26, metalness: 0.28, envMapIntensity: 2.6, side: THREE.DoubleSide
   });
   const roadMesh = createRibbonMesh(ROAD_SLICES, roadMat);
   scene.add(roadMesh);
@@ -806,8 +811,8 @@
   const shoulderL = createRibbonMesh(ROAD_SLICES, groundMat);
   const shoulderR = createRibbonMesh(ROAD_SLICES, groundMat);
   const wallBaseMat = new THREE.MeshStandardMaterial({ color: 0x222836, roughness: 0.48, metalness: 0.32, side: THREE.DoubleSide });
-  const glassBarrierMat = new THREE.MeshPhysicalMaterial({
-    color: 0x72c8ff, roughness: 0.05, metalness: 0.15, clearcoat: 1.0, clearcoatRoughness: 0.03,
+  const glassBarrierMat = new THREE.MeshStandardMaterial({
+    color: 0x72c8ff, roughness: 0.05, metalness: 0.15,
     transparent: true, opacity: 0.34, envMapIntensity: 2.8, side: THREE.DoubleSide
   });
   const barrierBaseL = createRibbonMesh(ROAD_SLICES, wallBaseMat);
@@ -869,24 +874,20 @@
   }
 
   // ── Ultra-Sporty Widebody Hypercar (Woven Carbon + Physical Glass) ────────
-  const sharedCarbonMat = new THREE.MeshPhysicalMaterial({
+  const sharedCarbonMat = new THREE.MeshStandardMaterial({
     map: carbonWeaveTex,
     color: 0x3a4250,
     metalness: 0.45,
-    roughness: 0.28,
-    clearcoat: 0.85,
-    clearcoatRoughness: 0.14
+    roughness: 0.28
   });
 
   function createHypercar(paintHex, isPlayer = false) {
     const group = new THREE.Group();
-    const paintMat = new THREE.MeshPhysicalMaterial({
-      color: paintHex, metalness: 0.78, roughness: 0.12,
-      clearcoat: 1.0, clearcoatRoughness: 0.03, envMapIntensity: 2.6
+    const paintMat = new THREE.MeshStandardMaterial({
+      color: paintHex, metalness: 0.78, roughness: 0.12, envMapIntensity: 2.6
     });
-    const glassMat = new THREE.MeshPhysicalMaterial({
-      color: 0x0b1a28, metalness: 0.18, roughness: 0.03,
-      clearcoat: 1.0, clearcoatRoughness: 0.02, transparent: true, opacity: 0.86, envMapIntensity: 3.2
+    const glassMat = new THREE.MeshStandardMaterial({
+      color: 0x0b1a28, metalness: 0.18, roughness: 0.03, transparent: true, opacity: 0.86, envMapIntensity: 3.2
     });
     const tireMat = new THREE.MeshStandardMaterial({ color: 0x0f1116, roughness: 0.78, metalness: 0.08 });
     const rimMat = new THREE.MeshStandardMaterial({ color: 0xc8d4e6, metalness: 0.94, roughness: 0.14 });
@@ -1075,15 +1076,13 @@
   let fogBanks = [];
   let skyBlimp = null;
 
-  const skyscraperMat = new THREE.MeshPhysicalMaterial({
+  const skyscraperMat = new THREE.MeshStandardMaterial({
     map: skyscraperPhotoTex,
     emissiveMap: skyscraperPhotoTex,
     emissive: 0xffffff,
     emissiveIntensity: 0.42,
     roughness: 0.08,
     metalness: 0.32,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.04,
     envMapIntensity: 2.5
   });
 
@@ -1097,9 +1096,9 @@
     side: THREE.DoubleSide
   });
 
-  const vipGlassMat = new THREE.MeshPhysicalMaterial({
+  const vipGlassMat = new THREE.MeshStandardMaterial({
     color: 0x18324c, emissive: 0x44321c, emissiveIntensity: 0.38,
-    roughness: 0.05, metalness: 0.25, clearcoat: 1.0, clearcoatRoughness: 0.03,
+    roughness: 0.05, metalness: 0.25,
     transparent: true, opacity: 0.88, envMapIntensity: 2.9
   });
 
@@ -1323,7 +1322,7 @@
 
     if (courseIdx === 0) {
       const blimp = new THREE.Group();
-      const hull = new THREE.Mesh(new THREE.SphereGeometry(5.5, 20, 14), new THREE.MeshPhysicalMaterial({ color: 0x162642, metalness: 0.65, roughness: 0.18, clearcoat: 1.0 }));
+      const hull = new THREE.Mesh(new THREE.SphereGeometry(5.5, 20, 14), new THREE.MeshStandardMaterial({ color: 0x162642, metalness: 0.65, roughness: 0.18 }));
       hull.scale.set(1, 0.72, 2.6); blimp.add(hull);
       const ring = new THREE.Mesh(new THREE.TorusGeometry(4.4, 0.28, 10, 32), new THREE.MeshBasicMaterial({ color: 0x00e8ff }));
       ring.rotation.y = Math.PI / 2; blimp.add(ring);
@@ -1427,6 +1426,20 @@
     }
   }
 
+  function drawRoundRect(c, x, y, w, h, r) {
+    const rad = Math.max(0, Math.min(r, Math.abs(w) * 0.5, Math.abs(h) * 0.5));
+    c.moveTo(x + rad, y);
+    c.lineTo(x + w - rad, y);
+    c.quadraticCurveTo(x + w, y, x + w, y + rad);
+    c.lineTo(x + w, y + h - rad);
+    c.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+    c.lineTo(x + rad, y + h);
+    c.quadraticCurveTo(x, y + h, x, y + h - rad);
+    c.lineTo(x, y + rad);
+    c.quadraticCurveTo(x, y, x + rad, y);
+    c.closePath();
+  }
+
   // ── Real Analog Motorsport Instrument Cluster (#gauge-canvas) ─────────────
   function renderAnalogGaugeCluster() {
     const w = gaugeCanvas.width, h = gaugeCanvas.height;
@@ -1443,7 +1456,7 @@
     gaugeCtx.strokeStyle = 'rgba(100, 210, 255, 0.34)';
     gaugeCtx.lineWidth = 2.5;
     gaugeCtx.beginPath();
-    gaugeCtx.roundRect(10, 12, w - 20, h - 22, 26);
+    drawRoundRect(gaugeCtx, 10, 12, w - 20, h - 22, 26);
     gaugeCtx.fill();
     gaugeCtx.stroke();
 
@@ -1541,7 +1554,7 @@
     gaugeCtx.fillStyle = 'rgba(0, 220, 255, 0.16)';
     gaugeCtx.strokeStyle = '#4ceeff';
     gaugeCtx.lineWidth = 2;
-    gaugeCtx.beginPath(); gaugeCtx.roundRect(cx - 32, 172, 64, 34, 8); gaugeCtx.fill(); gaugeCtx.stroke();
+    gaugeCtx.beginPath(); drawRoundRect(gaugeCtx, cx - 32, 172, 64, 34, 8); gaugeCtx.fill(); gaugeCtx.stroke();
     gaugeCtx.fillStyle = '#4ceeff';
     gaugeCtx.font = '900 22px Segoe UI, sans-serif';
     gaugeCtx.fillText(`G${state.gear}`, cx, 190);
@@ -1549,11 +1562,11 @@
     // Nitro Pressure Bar
     const bw = 156, bx = cx - bw * 0.5, by = 222;
     gaugeCtx.fillStyle = 'rgba(255,255,255,0.14)';
-    gaugeCtx.beginPath(); gaugeCtx.roundRect(bx, by, bw, 14, 7); gaugeCtx.fill();
+    gaugeCtx.beginPath(); drawRoundRect(gaugeCtx, bx, by, bw, 14, 7); gaugeCtx.fill();
     const ng = gaugeCtx.createLinearGradient(bx, by, bx + bw, by);
     ng.addColorStop(0, '#00e5ff'); ng.addColorStop(1, '#ff6a18');
     gaugeCtx.fillStyle = ng;
-    gaugeCtx.beginPath(); gaugeCtx.roundRect(bx, by, bw * (state.nitro / 100), 14, 7); gaugeCtx.fill();
+    gaugeCtx.beginPath(); drawRoundRect(gaugeCtx, bx, by, bw * (state.nitro / 100), 14, 7); gaugeCtx.fill();
     gaugeCtx.fillStyle = '#cfe8ff';
     gaugeCtx.font = '800 11px Segoe UI, sans-serif';
     gaugeCtx.fillText(`NITRO ${Math.round(state.nitro)}%`, cx, by + 26);
@@ -1651,8 +1664,8 @@
     ctx.fillStyle = '#7e8ba3';
     ctx.strokeStyle = '#cbd5e1';
     ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.roundRect(-wr * 0.90, -wr * 0.38, wr * 0.22, wr * 0.44, 6); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.roundRect(wr * 0.68, -wr * 0.38, wr * 0.22, wr * 0.44, 6); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); drawRoundRect(ctx, -wr * 0.90, -wr * 0.38, wr * 0.22, wr * 0.44, 6); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); drawRoundRect(ctx, wr * 0.68, -wr * 0.38, wr * 0.22, wr * 0.44, 6); ctx.fill(); ctx.stroke();
 
     // Closed Flat-Bottom Carbon Rim
     ctx.beginPath();
@@ -1685,7 +1698,7 @@
     ctx.fillStyle = '#0f1420';
     ctx.strokeStyle = 'rgba(100, 210, 255, 0.38)';
     ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.roundRect(-wr * 0.68, -wr * 0.38, wr * 1.36, wr * 0.76, 18); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); drawRoundRect(ctx, -wr * 0.68, -wr * 0.38, wr * 1.36, wr * 0.76, 18); ctx.fill(); ctx.stroke();
 
     // Built-In Steering Wheel Shift-Light LEDs (9 progressive LEDs)
     for (let i = 0; i < 9; i++) {
@@ -1699,7 +1712,7 @@
     ctx.fillStyle = '#040912';
     ctx.strokeStyle = 'rgba(76, 238, 255, 0.25)';
     ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.roundRect(-wr * 0.48, -wr * 0.15, wr * 0.96, wr * 0.42, 8); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); drawRoundRect(ctx, -wr * 0.48, -wr * 0.15, wr * 0.96, wr * 0.42, 8); ctx.fill(); ctx.stroke();
 
     ctx.fillStyle = '#ffffff';
     ctx.font = `900 ${Math.round(wr * 0.23)}px Segoe UI, sans-serif`;
@@ -2211,11 +2224,11 @@
       if (state.toastTimer <= 0) hudToast.classList.remove('show');
     }
 
-    updateAudio(dt);
-    renderLensDroplets(dt);
-    renderAnalogGaugeCluster();
-    renderFirstPersonCockpit(dt);
-    renderer.render(scene, camera);
+    try { renderer.render(scene, camera); } catch (_) {}
+    try { updateAudio(dt); } catch (_) {}
+    try { renderLensDroplets(dt); } catch (_) {}
+    try { renderAnalogGaugeCluster(); } catch (_) {}
+    try { renderFirstPersonCockpit(dt); } catch (_) {}
   }
 
   // ── QA / Inspection API ───────────────────────────────────────────────────
