@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>APEX VELOCITY — Live Broadcast Photorealistic 3D Racer</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <meta name="theme-color" content="#080b14" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #05070e; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; color: #f4f7ff; }
+    #game-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; touch-action: none; }
+    #lens-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 5; }
+
+    /* Top Broadcast Motorsport Telemetry Bar */
+    .hud-top {
+      position: fixed; top: 14px; left: 16px; right: 16px; z-index: 15;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      pointer-events: none;
+    }
+    .hud-pill {
+      background: rgba(8, 12, 24, 0.74);
+      border: 1px solid rgba(110, 220, 255, 0.28);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 12px;
+      padding: 8px 14px;
+      display: flex; align-items: center; gap: 14px;
+      box-shadow: 0 6px 24px rgba(0,0,0,0.48);
+      pointer-events: auto;
+    }
+    .live-dot {
+      width: 8px; height: 8px; border-radius: 50%; background: #ff2e4c;
+      box-shadow: 0 0 10px #ff2e4c; animation: pulseDot 1.2s infinite ease-in-out;
+      display: inline-block; margin-right: 6px;
+    }
+    @keyframes pulseDot { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(0.8); } }
+    .brand-title { font-weight: 900; letter-spacing: 2px; font-size: 13px; color: #ff6a2b; text-shadow: 0 0 12px rgba(255,106,43,0.65); display: flex; align-items: center; }
+    .course-tag { font-size: 11px; letter-spacing: 1px; color: #8de6ff; text-transform: uppercase; font-weight: 700; margin-top: 1px; }
+
+    .pos-block { display: flex; align-items: baseline; gap: 5px; }
+    .pos-num { font-size: 24px; font-weight: 900; color: #fff; font-variant-numeric: tabular-nums; }
+    .pos-lbl { font-size: 11px; color: #9ab2d4; text-transform: uppercase; letter-spacing: 1px; }
+
+    .course-btns { display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
+    .hud-btn {
+      background: rgba(16, 24, 44, 0.84);
+      border: 1px solid rgba(130, 210, 255, 0.3);
+      color: #d8eeff;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.5px;
+      padding: 6px 9px; border-radius: 8px; cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .hud-btn:hover { background: rgba(34, 54, 92, 0.92); border-color: #66e4ff; color: #fff; }
+    .hud-btn.active { background: linear-gradient(135deg, #ff5824, #ff9624); border-color: #ffd088; color: #120804; box-shadow: 0 0 14px rgba(255,106,43,0.55); }
+
+    /* Live Broadcast Commentary / Team Radio Banner */
+    #radio-banner {
+      position: fixed; top: 68px; left: 16px; z-index: 16;
+      max-width: min(440px, 90vw);
+      background: rgba(7, 11, 22, 0.84);
+      border-left: 3px solid #ff4b2b;
+      border-top: 1px solid rgba(120, 215, 255, 0.25);
+      border-right: 1px solid rgba(120, 215, 255, 0.25);
+      border-bottom: 1px solid rgba(120, 215, 255, 0.25);
+      backdrop-filter: blur(12px);
+      border-radius: 10px;
+      padding: 8px 12px;
+      box-shadow: 0 8px 26px rgba(0,0,0,0.55);
+      opacity: 0; transform: translateY(-6px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      pointer-events: none;
+    }
+    #radio-banner.show { opacity: 1; transform: translateY(0); }
+    #radio-banner.team-radio { border-left-color: #00e5ff; }
+    .radio-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      font-size: 10px; font-weight: 900; letter-spacing: 1.4px; text-transform: uppercase;
+      color: #ff8c52; margin-bottom: 3px;
+    }
+    #radio-banner.team-radio .radio-head { color: #4ceeff; }
+    .eq-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 11px; }
+    .eq-bars span { width: 2.5px; background: currentColor; border-radius: 2px; animation: eqAnim 0.45s infinite alternate ease-in-out; }
+    .eq-bars span:nth-child(2) { animation-delay: 0.12s; }
+    .eq-bars span:nth-child(3) { animation-delay: 0.24s; }
+    .eq-bars span:nth-child(4) { animation-delay: 0.08s; }
+    @keyframes eqAnim { from { height: 2px; } to { height: 11px; } }
+    #radio-text { font-size: 12px; color: #e9f3ff; line-height: 1.35; font-weight: 500; }
+
+    /* Bottom Speedometer & Nitro Gauge */
+    .hud-bottom {
+      position: fixed; bottom: 18px; left: 20px; right: 20px; z-index: 15;
+      display: flex; align-items: flex-end; justify-content: space-between;
+      pointer-events: none;
+    }
+    .speed-card {
+      background: rgba(6, 10, 20, 0.78);
+      border: 1px solid rgba(255, 130, 60, 0.38);
+      backdrop-filter: blur(12px);
+      border-radius: 16px;
+      padding: 12px 20px;
+      min-width: 192px;
+      box-shadow: 0 8px 28px rgba(0,0,0,0.55);
+    }
+    .speed-row { display: flex; align-items: baseline; gap: 8px; }
+    #hud-mph { font-size: 46px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -1px; color: #fff; text-shadow: 0 0 18px rgba(80,220,255,0.45); }
+    .speed-unit { font-size: 14px; font-weight: 800; color: #ff8c3a; letter-spacing: 1.5px; }
+    #hud-gear { margin-left: auto; font-size: 18px; font-weight: 900; color: #5ce8ff; background: rgba(92,232,255,0.14); border: 1px solid rgba(92,232,255,0.4); border-radius: 6px; padding: 2px 8px; }
+    .bar-wrap { margin-top: 8px; }
+    .bar-label { display: flex; justify-content: space-between; font-size: 10px; font-weight: 800; letter-spacing: 1px; color: #9bc4e8; margin-bottom: 3px; }
+    .bar-track { height: 7px; border-radius: 99px; background: rgba(255,255,255,0.12); overflow: hidden; }
+    #hud-nitro-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #00d8ff, #ff7a18); box-shadow: 0 0 12px #00d8ff; transition: width 0.08s linear; }
+
+    .dist-card {
+      background: rgba(6, 10, 20, 0.76);
+      border: 1px solid rgba(110, 220, 255, 0.3);
+      backdrop-filter: blur(12px);
+      border-radius: 14px;
+      padding: 10px 18px;
+      text-align: right;
+    }
+    #hud-dist { font-size: 24px; font-weight: 900; color: #fff; font-variant-numeric: tabular-nums; }
+    .dist-sub { font-size: 11px; color: #8ad6ff; letter-spacing: 1px; text-transform: uppercase; margin-top: 2px; }
+    #hud-toast {
+      position: fixed; top: 82px; left: 50%; transform: translateX(-50%);
+      z-index: 20; font-size: 20px; font-weight: 900; letter-spacing: 2px;
+      color: #ffe066; text-shadow: 0 0 18px rgba(255,140,20,0.9), 0 2px 6px #000;
+      opacity: 0; transition: opacity 0.25s ease, transform 0.25s ease; pointer-events: none;
+    }
+    #hud-toast.show { opacity: 1; transform: translateX(-50%) translateY(-4px); }
+
+    /* Start / Finish Overlay */
+    .overlay {
+      position: fixed; inset: 0; z-index: 30;
+      display: flex; align-items: center; justify-content: center;
+      background: radial-gradient(circle at center, rgba(10,16,32,0.48) 0%, rgba(4,6,14,0.86) 100%);
+      backdrop-filter: blur(6px);
+      transition: opacity 0.35s ease;
+    }
+    .overlay.hidden { opacity: 0; pointer-events: none; }
+    .start-card {
+      width: min(580px, 92vw);
+      background: rgba(9, 14, 28, 0.9);
+      border: 1px solid rgba(110, 220, 255, 0.36);
+      border-radius: 20px;
+      padding: 26px 30px;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.72), 0 0 40px rgba(0,190,255,0.18);
+    }
+    .start-badge { font-size: 11px; font-weight: 800; letter-spacing: 2px; color: #5ce8ff; text-transform: uppercase; margin-bottom: 8px; }
+    .start-card h1 { font-size: 40px; font-weight: 900; letter-spacing: 3px; background: linear-gradient(90deg, #fff, #ff9d42, #5ce8ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 8px; }
+    .start-sub { font-size: 13px; color: #b8cde8; line-height: 1.5; margin-bottom: 18px; }
+    .track-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
+    .track-card {
+      background: rgba(16, 24, 46, 0.85);
+      border: 2px solid rgba(110, 200, 255, 0.25);
+      border-radius: 12px; padding: 12px 8px; cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .track-card:hover { border-color: #5ce8ff; transform: translateY(-2px); }
+    .track-card.selected { border-color: #ff7a28; background: rgba(255, 110, 40, 0.16); box-shadow: 0 0 18px rgba(255,110,40,0.35); }
+    .track-name { font-size: 13px; font-weight: 800; color: #fff; margin-bottom: 4px; }
+    .track-desc { font-size: 11px; color: #96b4d8; }
+    .play-btn {
+      width: 100%; padding: 15px 24px; border: none; border-radius: 12px; cursor: pointer;
+      font-size: 17px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase;
+      color: #0b0604;
+      background: linear-gradient(90deg, #ff5520, #ff9d2e, #ffd166);
+      box-shadow: 0 8px 28px rgba(255, 100, 32, 0.5);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .play-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 34px rgba(255, 110, 36, 0.65); }
+    .controls-hint { margin-top: 14px; font-size: 11px; color: #8da8cc; letter-spacing: 0.4px; }
+
+    /* Mobile Touch Controls */
+    .touch-pad {
+      position: fixed; bottom: 108px; left: 16px; right: 16px; z-index: 16;
+      display: none; justify-content: space-between; pointer-events: none;
+    }
+    .touch-group { display: flex; gap: 10px; pointer-events: auto; }
+    .t-btn {
+      width: 62px; height: 62px; border-radius: 16px;
+      background: rgba(10, 16, 32, 0.72); border: 1.5px solid rgba(110, 220, 255, 0.4);
+      color: #fff; font-size: 20px; font-weight: 900; backdrop-filter: blur(8px);
+    }
+    .t-btn.nitro { background: rgba(255, 96, 32, 0.78); border-color: #ffd088; width: 76px; font-size: 13px; letter-spacing: 1px; }
+    @media (pointer: coarse), (max-width: 820px) {
+      .touch-pad { display: flex; }
+      #hud-mph { font-size: 36px; }
+      .speed-card { min-width: 145px; padding: 10px 14px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+  <canvas id="lens-canvas"></canvas>
+
+  <header class="hud-top">
+    <div class="hud-pill">
+      <div>
+        <div class="brand-title"><span class="live-dot"></span>APEX VELOCITY LIVE</div>
+        <div class="course-tag" id="hud-course-name">NEON METRO GP</div>
+      </div>
+      <div class="pos-block">
+        <span class="pos-num" id="hud-pos">1st</span>
+        <span class="pos-lbl">/ 8</span>
+      </div>
+    </div>
+
+    <div class="hud-pill course-btns">
+      <button class="hud-btn active" data-course="0" id="btn-c0">1: NEON CITY</button>
+      <button class="hud-btn" data-course="1" id="btn-c1">2: GP STADIUM</button>
+      <button class="hud-btn" data-course="2" id="btn-c2">3: CANYON</button>
+      <button class="hud-btn" id="btn-cam">CAM</button>
+      <button class="hud-btn active" id="btn-rain">RAIN</button>
+      <button class="hud-btn active" id="btn-sfx">SFX</button>
+      <button class="hud-btn active" id="btn-voice">VOICE</button>
+    </div>
+  </header>
+
+  <div id="radio-banner">
+    <div class="radio-head">
+      <span id="radio-speaker">LIVE BOOTH • MARTIN &amp; CHLOE</span>
+      <span class="eq-bars"><span></span><span></span><span></span><span></span></span>
+    </div>
+    <div id="radio-text">Welcome live to Apex Velocity!</div>
+  </div>
+
+  <div id="hud-toast">NEAR MISS +NITRO!</div>
+
+  <div class="touch-pad">
+    <div class="touch-group">
+      <button class="t-btn" id="t-left">◀</button>
+      <button class="t-btn" id="t-right">▶</button>
+    </div>
+    <div class="touch-group">
+      <button class="t-btn" id="t-brake">BRK</button>
+      <button class="t-btn nitro" id="t-nitro">NITRO</button>
+    </div>
+  </div>
+
+  <footer class="hud-bottom">
+    <div class="speed-card">
+      <div class="speed-row">
+        <span id="hud-mph">0</span>
+        <span class="speed-unit">MPH</span>
+        <span id="hud-gear">G1</span>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-label"><span>NITRO BOOST</span><span id="hud-nitro-pct">100%</span></div>
+        <div class="bar-track"><div id="hud-nitro-fill"></div></div>
+      </div>
+    </div>
+
+    <div class="dist-card">
+      <div id="hud-dist">2.50 mi</div>
+      <div class="dist-sub" id="hud-score">SCORE 0 • BEST 0 MPH</div>
+    </div>
+  </footer>
+
+  <!-- Start / Finish Screen -->
+  <div id="start-overlay" class="overlay">
+    <div class="start-card">
+      <div class="start-badge">MOONSKAI BROADCAST ENGINE • LIVE COMMENTARY &amp; REAL PHYSICS</div>
+      <h1 id="overlay-title">APEX VELOCITY</h1>
+      <p class="start-sub" id="overlay-sub">
+        Sweeping banked curves &amp; rolling hills • Real live broadcast announcers &amp; pit radio • 3D cheering spectators • Physical glass &amp; wet mirror tarmac with tire spray.
+      </p>
+      <div class="track-grid">
+        <div class="track-card selected" data-course="0">
+          <div class="track-name">NEON METRO GP</div>
+          <div class="track-desc">Glass skyscrapers, sweeping night curves &amp; fan zones</div>
+        </div>
+        <div class="track-card" data-course="1">
+          <div class="track-name">GRAND PRIX STADIUM</div>
+          <div class="track-desc">3D cheering crowds, VIP glass skyboxes &amp; banked turns</div>
+        </div>
+        <div class="track-card" data-course="2">
+          <div class="track-name">TWILIGHT CANYON</div>
+          <div class="track-desc">Steep mountain hills, winding switchbacks &amp; pine ridges</div>
+        </div>
+      </div>
+      <button id="btn-play" class="play-btn">START LIVE RACE</button>
+      <div class="controls-hint">A/D or ◀▶ Steer • W/▲ Throttle • S/▼ Brake • SPACE/SHIFT Nitro • C Camera • 1/2/3 Course</div>
+    </div>
+  </div>
+
+  <script src="./three_with_gltf.min.js"></script>
+  <script src="./game.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
+    }
+  </script>
+</body>
+</html>

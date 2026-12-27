@@ -1,0 +1,9 @@
+{
+  "name": "Apex Velocity — Photorealistic 3D Street & GP Racer",
+  "short_name": "Apex Velocity",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#05070e",
+  "theme_color": "#080b14"
+}
