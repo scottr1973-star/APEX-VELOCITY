@@ -1,4 +1,4 @@
-const CACHE_NAME = 'apex-velocity-v6-0-fury-death-race';
+const CACHE_NAME = 'apex-velocity-v7-0-real-3d-photoreal';
 const ASSETS = [
   './',
   './index.html',
@@ -26,6 +26,9 @@ const ASSETS = [
   './assets/sky_gp.jpg',
   './assets/sky_tokyo.jpg',
   './assets/sky_wasteland.jpg',
+  './assets/terrain_alpine.jpg',
+  './assets/terrain_desert.jpg',
+  './assets/asphalt_real.jpg',
   './assets/tree_pine_1.png',
   './assets/tree_pine_2.png',
   './assets/tree_pine_3.png',
@@ -36,6 +39,14 @@ const ASSETS = [
   './assets/smoke_cloud.png',
   './assets/carbon_weave.jpg',
   './audio/comm_start.mp3',
+  './audio/comm_apex_210.mp3',
+  './audio/comm_slipstream.mp3',
+  './audio/comm_two_wide.mp3',
+  './audio/comm_box_stay.mp3',
+  './audio/comm_halfway.mp3',
+  './audio/comm_fury_guns.mp3',
+  './audio/comm_fury_missile.mp3',
+  './audio/comm_fury_ram.mp3',
   './audio/comm_overtake.mp3',
   './audio/comm_nitro.mp3',
   './audio/comm_lead.mp3',

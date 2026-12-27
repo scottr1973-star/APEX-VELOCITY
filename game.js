@@ -126,6 +126,9 @@
   const skyscraperPhotoTex = loadPhotoTex('./assets/skyscraper_glass.jpg', true, 1.0, 2.0);
   const crowdPhotoTex = loadPhotoTex('./assets/spectators_crowd.jpg', true, 1.0, 1.0);
   const carbonWeaveTex = loadPhotoTex('./assets/carbon_weave.jpg', true, 4, 4);
+  const terrainAlpineTex = loadPhotoTex('./assets/terrain_alpine.jpg', true, 10, 26);
+  const terrainDesertTex = loadPhotoTex('./assets/terrain_desert.jpg', true, 10, 26);
+  const asphaltRealTex = loadPhotoTex('./assets/asphalt_real.jpg', true, 2, 24);
   const fireExplosionTex = loadSpriteTex('./assets/fire_explosion.png');
   const smokeCloudTex = loadSpriteTex('./assets/smoke_cloud.png');
   const playerCarTex = loadSpriteTex('./assets/car_player.png');
@@ -345,8 +348,16 @@
     spinout:   { src: './audio/comm_spinout.mp3',   speaker: 'LIVE BOOTH • MARTIN',         teamRadio: false, caption: '"Whoa, sideways at 150 MPH! Thick tire smoke pouring off the rear slicks — what a save!"' },
     fog:       { src: './audio/comm_fog.mp3',       speaker: 'LIVE BOOTH • CHLOE',          teamRadio: false, caption: '"Visibility dropping fast as we plunge into the low valley fog bank! Headlights cutting the mist!"' },
     castle:    { src: './audio/comm_castle.mp3',    speaker: 'LIVE BOOTH • CHLOE',          teamRadio: false, caption: '"What a backdrop tonight — stone castles, glowing pagodas, and packed grandstands roaring!"' },
-    lap_final: { src: './audio/comm_lap_final.mp3', speaker: 'LIVE BOOTH • MARTIN & CHLOE', teamRadio: false, caption: '"Final stretch now, less than half a mile to the checkered flag! Empty the boost tank!"' },
-    pit_tire:  { src: './audio/comm_pit_tire.mp3',  speaker: 'TEAM RADIO • RACE ENGINEER',  teamRadio: true,  caption: '"Box radio check. Rear tire temps are climbing, watch wheelspin exiting the hairpins. Keep it pinned!"' }
+    lap_final:    { src: './audio/comm_lap_final.mp3',    speaker: 'LIVE BOOTH • MARTIN & CHLOE', teamRadio: false, caption: '"Final stretch now, less than half a mile to the checkered flag! Empty the boost tank!"' },
+    pit_tire:     { src: './audio/comm_pit_tire.mp3',     speaker: 'TEAM RADIO • RACE ENGINEER',  teamRadio: true,  caption: '"Box radio check. Rear tire temps are climbing, watch wheelspin exiting the hairpins. Keep it pinned!"' },
+    apex_210:     { src: './audio/comm_apex_210.mp3',     speaker: 'LIVE BOOTH • MARTIN & CHLOE', teamRadio: false, caption: '"Late on the brakes, kissing the apex at 210 MPH! Millimeter precision on that exit!"' },
+    slipstream:   { src: './audio/comm_slipstream.mp3',   speaker: 'LIVE BOOTH • MARTIN & CHLOE', teamRadio: false, caption: '"Tucked right into the slipstream now — look at that closing speed!"' },
+    two_wide:     { src: './audio/comm_two_wide.mp3',     speaker: 'LIVE BOOTH • CHLOE & MARTIN', teamRadio: false, caption: '"Two wide through the high-speed sweepers, wheel to wheel! Pure racing cinema!"' },
+    box_stay:     { src: './audio/comm_box_stay.mp3',     speaker: 'TEAM RADIO • RACE ENGINEER',  teamRadio: true,  caption: '"Box box? Negative, stay out! Your pace is mega, keep pushing full attack!"' },
+    halfway:      { src: './audio/comm_halfway.mp3',      speaker: 'LIVE BOOTH • MARTIN & CHLOE', teamRadio: false, caption: '"Halfway through this ten-mile endurance thriller and the tempo has not dropped!"' },
+    fury_guns:    { src: './audio/comm_fury_guns.mp3',    speaker: 'WASTELAND SPOTTER',           teamRadio: true,  caption: '"Twin rotary miniguns are hot! Shred that armored convoy and clear the highway!"' },
+    fury_missile: { src: './audio/comm_fury_missile.mp3', speaker: 'WASTELAND SPOTTER',           teamRadio: true,  caption: '"Warhead lock confirmed! Send it! Boom — nothing but scrap metal and smoke!"' },
+    fury_ram:     { src: './audio/comm_fury_ram.mp3',     speaker: 'DEATH RACE LIVE',             teamRadio: false, caption: '"Massive armored ram! Sent that war-rig cartwheeling into a desert fireball!"' }
   };
 
   const voiceElements = {};
@@ -387,7 +398,7 @@
     }
 
     state.recentVoices.push(key);
-    if (state.recentVoices.length > 4) state.recentVoices.shift();
+    if (state.recentVoices.length > 9) state.recentVoices.shift();
 
     if (meta.teamRadio) playRadioBeep(true);
     state.lastVoiceTime = now;
@@ -405,11 +416,29 @@
     el.play().catch(() => {});
   }
 
+  function playRandomVoice(pool, force = false) {
+    const fresh = pool.filter((k) => !state.recentVoices.includes(k));
+    const list = fresh.length ? fresh : pool;
+    const pick = list[Math.floor(Math.random() * list.length)];
+    playVoice(pick, force);
+  }
+
   // ── Multi-Layer Web Audio Engine (V10 + Turbo + Crash Boom + Tire Squeal) ─
   let audioCtx = null;
   let audioReady = false;
-  let masterGain, engOsc1, engOsc2, engSub, turboOsc, engFilter, engGain, turboGain;
+  let masterGain, engOsc1, engOsc2, engOsc3, engSub, turboOsc, engFilter, engFormant2, engGain, turboGain, exhaustNoiseGain, exhaustNoiseFilter;
   let sprayGain, sprayFilter, screechGain, screechFilter, crowdGain, crowdFilter, rainGain;
+  let tireRollGain, tireRollFilter, brakeGain, brakeFilter;
+  let wasBoostingAudio = false;
+
+  function makeWarmExhaustCurve() {
+    const n = 512, curve = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const x = (i * 2) / n - 1;
+      curve[i] = Math.tanh(x * 2.4 + 0.18 * x * x);
+    }
+    return curve;
+  }
 
   function makeNoiseBuffer(ctx, seconds = 2.5, pink = true) {
     const len = Math.floor(ctx.sampleRate * seconds);
@@ -447,25 +476,61 @@
       masterGain.gain.value = state.sfxOn ? 0.55 : 0.0;
       masterGain.connect(audioCtx.destination);
 
-      engFilter = audioCtx.createBiquadFilter();
-      engFilter.type = 'lowpass'; engFilter.frequency.value = 520; engFilter.Q.value = 3.2;
-      engGain = audioCtx.createGain(); engGain.gain.value = 0.001;
-      engFilter.connect(engGain); engGain.connect(masterGain);
+      // ── High-End Exotic V10 / Supercharged V8 Physical-Modeling Exhaust Synth ──
+      const shaper = audioCtx.createWaveShaper();
+      shaper.curve = makeWarmExhaustCurve();
+      shaper.oversample = '2x';
 
-      engOsc1 = audioCtx.createOscillator(); engOsc1.type = 'sawtooth'; engOsc1.frequency.value = 72; engOsc1.connect(engFilter);
-      engOsc2 = audioCtx.createOscillator(); engOsc2.type = 'triangle'; engOsc2.frequency.value = 144; engOsc2.connect(engFilter);
-      engSub = audioCtx.createOscillator(); engSub.type = 'sine'; engSub.frequency.value = 36;
-      const subGain = audioCtx.createGain(); subGain.gain.value = 0.55;
+      // Primary warm chesty exhaust lowpass + secondary carbon-airbox intake formant
+      engFilter = audioCtx.createBiquadFilter();
+      engFilter.type = 'lowpass'; engFilter.frequency.value = 460; engFilter.Q.value = 1.6;
+      engFormant2 = audioCtx.createBiquadFilter();
+      engFormant2.type = 'bandpass'; engFormant2.frequency.value = 620; engFormant2.Q.value = 2.4;
+
+      engGain = audioCtx.createGain(); engGain.gain.value = 0.001;
+      const formantGain = audioCtx.createGain(); formantGain.gain.value = 0.38;
+      shaper.connect(engFilter);
+      shaper.connect(engFormant2);
+      engFilter.connect(engGain);
+      engFormant2.connect(formantGain); formantGain.connect(engGain);
+      engGain.connect(masterGain);
+
+      // Custom V10 firing-order periodic wave (zero harsh 90s sawtooth buzz!)
+      const real = new Float32Array([0, 0.9, 0.55, 0.35, 0.22, 0.38, 0.14, 0.08, 0.04]);
+      const imag = new Float32Array(real.length);
+      const v10Wave = audioCtx.createPeriodicWave(real, imag);
+
+      engOsc1 = audioCtx.createOscillator(); engOsc1.setPeriodicWave(v10Wave); engOsc1.frequency.value = 64;
+      engOsc2 = audioCtx.createOscillator(); engOsc2.type = 'triangle'; engOsc2.frequency.value = 128;
+      engOsc3 = audioCtx.createOscillator(); engOsc3.type = 'sine'; engOsc3.frequency.value = 192;
+      const o2Gain = audioCtx.createGain(); o2Gain.gain.value = 0.42;
+      const o3Gain = audioCtx.createGain(); o3Gain.gain.value = 0.24;
+      engOsc1.connect(shaper);
+      engOsc2.connect(o2Gain); o2Gain.connect(shaper);
+      engOsc3.connect(o3Gain); o3Gain.connect(shaper);
+
+      engSub = audioCtx.createOscillator(); engSub.type = 'sine'; engSub.frequency.value = 32;
+      const subGain = audioCtx.createGain(); subGain.gain.value = 0.72;
       engSub.connect(subGain); subGain.connect(engGain);
 
-      turboOsc = audioCtx.createOscillator(); turboOsc.type = 'sine'; turboOsc.frequency.value = 950;
+      // Smooth filtered turbocharger / V8 supercharger blower spool
+      turboOsc = audioCtx.createOscillator(); turboOsc.type = 'sine'; turboOsc.frequency.value = 1150;
+      const turboFilter = audioCtx.createBiquadFilter(); turboFilter.type = 'bandpass'; turboFilter.frequency.value = 2100; turboFilter.Q.value = 1.8;
       turboGain = audioCtx.createGain(); turboGain.gain.value = 0.001;
-      turboOsc.connect(turboGain); turboGain.connect(masterGain);
+      turboOsc.connect(turboFilter); turboFilter.connect(turboGain); turboGain.connect(masterGain);
 
-      engOsc1.start(); engOsc2.start(); engSub.start(); turboOsc.start();
+      engOsc1.start(); engOsc2.start(); engOsc3.start(); engSub.start(); turboOsc.start();
 
       const pinkBuf = makeNoiseBuffer(audioCtx, 3.0, true);
       const whiteBuf = makeNoiseBuffer(audioCtx, 2.0, false);
+
+      // Continuous combustion exhaust air-roar layer (gives real organic mechanical grit!)
+      const exhSrc = audioCtx.createBufferSource(); exhSrc.buffer = pinkBuf; exhSrc.loop = true;
+      exhaustNoiseFilter = audioCtx.createBiquadFilter();
+      exhaustNoiseFilter.type = 'bandpass'; exhaustNoiseFilter.frequency.value = 240; exhaustNoiseFilter.Q.value = 1.2;
+      exhaustNoiseGain = audioCtx.createGain(); exhaustNoiseGain.gain.value = 0.001;
+      exhSrc.connect(exhaustNoiseFilter); exhaustNoiseFilter.connect(exhaustNoiseGain); exhaustNoiseGain.connect(masterGain);
+      exhSrc.start();
 
       const spraySrc = audioCtx.createBufferSource(); spraySrc.buffer = whiteBuf; spraySrc.loop = true;
       sprayFilter = audioCtx.createBiquadFilter(); sprayFilter.type = 'bandpass'; sprayFilter.frequency.value = 1850; sprayFilter.Q.value = 0.85;
@@ -487,6 +552,18 @@
       rainGain = audioCtx.createGain(); rainGain.gain.value = 0.001;
       rainSrc.connect(rainFilter); rainFilter.connect(rainGain); rainGain.connect(masterGain); rainSrc.start();
 
+      // Continuous real rubber-on-asphalt tire rolling hum
+      const rollSrc = audioCtx.createBufferSource(); rollSrc.buffer = pinkBuf; rollSrc.loop = true;
+      tireRollFilter = audioCtx.createBiquadFilter(); tireRollFilter.type = 'bandpass'; tireRollFilter.frequency.value = 160; tireRollFilter.Q.value = 0.9;
+      tireRollGain = audioCtx.createGain(); tireRollGain.gain.value = 0.001;
+      rollSrc.connect(tireRollFilter); tireRollFilter.connect(tireRollGain); tireRollGain.connect(masterGain); rollSrc.start();
+
+      // Carbon-ceramic brake squeal & hard deceleration ABS scrub
+      const brkSrc = audioCtx.createBufferSource(); brkSrc.buffer = whiteBuf; brkSrc.loop = true;
+      brakeFilter = audioCtx.createBiquadFilter(); brakeFilter.type = 'bandpass'; brakeFilter.frequency.value = 3450; brakeFilter.Q.value = 16.0;
+      brakeGain = audioCtx.createGain(); brakeGain.gain.value = 0.0001;
+      brkSrc.connect(brakeFilter); brakeFilter.connect(brakeGain); brakeGain.connect(masterGain); brkSrc.start();
+
       audioReady = true;
     } catch (_) {}
   }
@@ -507,14 +584,45 @@
   function playShiftPop() {
     if (!audioReady || !audioCtx || !state.sfxOn) return;
     const t = audioCtx.currentTime;
-    const osc = audioCtx.createOscillator();
+    // Crisp dual-clutch exhaust backfire pop + overrun crackle
+    const sub = audioCtx.createOscillator();
+    const sg = audioCtx.createGain();
+    sub.type = 'sine';
+    sub.frequency.setValueAtTime(165, t);
+    sub.frequency.exponentialRampToValueAtTime(38, t + 0.085);
+    sg.gain.setValueAtTime(0.28, t);
+    sg.gain.exponentialRampToValueAtTime(0.001, t + 0.095);
+    sub.connect(sg); sg.connect(masterGain); sub.start(t); sub.stop(t + 0.1);
+
+    const crack = audioCtx.createBufferSource();
+    crack.buffer = makeNoiseBuffer(audioCtx, 0.12, false);
+    const cf = audioCtx.createBiquadFilter(); cf.type = 'bandpass'; cf.frequency.value = 920; cf.Q.value = 1.8;
+    const cg = audioCtx.createGain();
+    cg.gain.setValueAtTime(0.26, t);
+    cg.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+    crack.connect(cf); cf.connect(cg); cg.connect(masterGain);
+    crack.start(t); crack.stop(t + 0.1);
+  }
+
+  function playTurboBlowOff() {
+    if (!audioReady || !audioCtx || !state.sfxOn) return;
+    const t = audioCtx.currentTime;
+    // Authentic turbo wastegate / BOV flutter ("pssshhh-tu-tu-tu")
+    const src = audioCtx.createBufferSource();
+    src.buffer = makeNoiseBuffer(audioCtx, 0.36, false);
+    const flt = audioCtx.createBiquadFilter();
+    flt.type = 'bandpass';
+    flt.frequency.setValueAtTime(3200, t);
+    flt.frequency.exponentialRampToValueAtTime(1150, t + 0.32);
+    flt.Q.value = 4.2;
     const g = audioCtx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(145, t);
-    osc.frequency.exponentialRampToValueAtTime(42, t + 0.09);
-    g.gain.setValueAtTime(0.24, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
-    osc.connect(g); g.connect(masterGain); osc.start(t); osc.stop(t + 0.11);
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(0.22, t + 0.03);
+    g.gain.setValueAtTime(0.08, t + 0.10);
+    g.gain.setValueAtTime(0.16, t + 0.16);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
+    src.connect(flt); flt.connect(g); g.connect(masterGain);
+    src.start(t); src.stop(t + 0.35);
   }
 
   function playCrashExplosionSfx() {
@@ -586,15 +694,28 @@
     masterGain.gain.setTargetAtTime(active ? 0.52 : 0.0, t, 0.08);
     if (!active) return;
 
-    const baseFreq = 58 + rpmFrac * 148 + (state.boosting ? 34 : 0);
-    engOsc1.frequency.setTargetAtTime(baseFreq, t, 0.04);
-    engOsc2.frequency.setTargetAtTime(baseFreq * 1.995, t, 0.04);
-    engSub.frequency.setTargetAtTime(baseFreq * 0.5, t, 0.04);
-    engFilter.frequency.setTargetAtTime(340 + rpmFrac * 1650 + (state.boosting ? 950 : 0), t, 0.05);
-    engGain.gain.setTargetAtTime(0.12 + rpmFrac * 0.14 + (state.boosting ? 0.08 : 0), t, 0.05);
+    // Trigger turbo blow-off valve flutter when lifting off Nitro boost!
+    if (wasBoostingAudio && !state.boosting && state.speed > 45) playTurboBlowOff();
+    wasBoostingAudio = state.boosting;
 
-    turboOsc.frequency.setTargetAtTime(780 + rpmFrac * 1750 + (state.boosting ? 650 : 0), t, 0.06);
-    turboGain.gain.setTargetAtTime((rpmFrac > 0.52 || state.boosting) ? 0.032 : 0.004, t, 0.07);
+    // Deep snarling V8 in Fury Wasteland vs screaming exotic V10 on circuits
+    const pitchMult = state.deathRace ? 0.68 : 1.0;
+    const baseFreq = (48 + rpmFrac * 124 + (state.boosting ? 26 : 0)) * pitchMult;
+    engOsc1.frequency.setTargetAtTime(baseFreq, t, 0.045);
+    engOsc2.frequency.setTargetAtTime(baseFreq * (state.deathRace ? 1.50 : 2.005), t, 0.045);
+    engOsc3.frequency.setTargetAtTime(baseFreq * (state.deathRace ? 2.50 : 2.995), t, 0.045);
+    engSub.frequency.setTargetAtTime(baseFreq * 0.5, t, 0.045);
+    engFilter.frequency.setTargetAtTime(260 + rpmFrac * 1250 + (state.boosting ? 680 : 0), t, 0.055);
+    engFormant2.frequency.setTargetAtTime(480 + rpmFrac * 920 + (state.boosting ? 360 : 0), t, 0.06);
+    engGain.gain.setTargetAtTime(0.14 + rpmFrac * 0.15 + (state.boosting ? 0.07 : 0), t, 0.05);
+
+    // Organic combustion exhaust roar scales with RPM & throttle
+    exhaustNoiseFilter.frequency.setTargetAtTime(180 + rpmFrac * 520 + (state.boosting ? 240 : 0), t, 0.06);
+    exhaustNoiseGain.gain.setTargetAtTime(0.11 + rpmFrac * 0.18 + (state.boosting ? 0.10 : 0), t, 0.06);
+
+    // Supercharger whine (louder in Fury Wasteland) / Twin-turbo spool
+    turboOsc.frequency.setTargetAtTime(920 + rpmFrac * 1950 + (state.boosting ? 720 : 0), t, 0.06);
+    turboGain.gain.setTargetAtTime((rpmFrac > 0.48 || state.boosting || state.deathRace) ? (state.deathRace ? 0.048 : 0.028) : 0.003, t, 0.07);
 
     const speedFrac = Math.min(1, state.speed / 100);
     sprayGain.gain.setTargetAtTime(speedFrac * 0.15 * (state.rainOn ? 1.45 : 0.5), t, 0.08);
@@ -605,9 +726,19 @@
                + Math.abs(state.steer) * speedFrac * 0.9
                + Math.min(1.0, Math.abs(state.spinVel) * 0.35);
     state.drifting = slip > 0.58 && state.speed > 24;
-    const screechAmt = state.drifting ? Math.min(0.14, (slip - 0.5) * 0.16) : 0.0001;
-    screechGain.gain.setTargetAtTime(screechAmt, t, 0.05);
-    screechFilter.frequency.setTargetAtTime(2250 + Math.sin(state.time * 18) * 180, t, 0.04);
+    const screechAmt = state.drifting ? Math.min(0.22, (slip - 0.45) * 0.24) : 0.0001;
+    screechGain.gain.setTargetAtTime(screechAmt, t, 0.04);
+    screechFilter.frequency.setTargetAtTime(2200 + Math.sin(state.time * 22) * 210, t, 0.04);
+
+    // Real tire rolling hum scales with speed + extra rumble near edge kerbs
+    const onCurb = Math.abs(state.playerX) > LANE_MAX - 1.4;
+    tireRollGain.gain.setTargetAtTime(speedFrac * (onCurb ? 0.34 : 0.16), t, 0.06);
+    tireRollFilter.frequency.setTargetAtTime(110 + speedFrac * 240 + (onCurb ? 95 : 0), t, 0.06);
+
+    // Carbon-ceramic braking squeal when braking from speed!
+    const brakingHard = state.keys.down && state.speed > 18;
+    brakeGain.gain.setTargetAtTime(brakingHard ? Math.min(0.16, speedFrac * 0.18) : 0.0001, t, 0.04);
+    brakeFilter.frequency.setTargetAtTime(3200 + speedFrac * 900 + Math.sin(state.time * 28) * 140, t, 0.04);
 
     state.crowdCheer = Math.max(0, state.crowdCheer - dt * 0.35);
     const baseCrowd = state.courseIdx === 1 ? 0.11 : (state.courseIdx === 0 ? 0.045 : 0.02);
@@ -830,10 +961,12 @@
   function createRibbonMesh(slices, mat) {
     const geo = new THREE.BufferGeometry();
     const verts = new Float32Array((slices + 1) * 2 * 3);
+    const norms = new Float32Array((slices + 1) * 2 * 3);
     const uvs = new Float32Array((slices + 1) * 2 * 2);
     const indices = [];
     for (let i = 0; i <= slices; i++) {
       const t = i / slices;
+      norms[i * 6 + 1] = 1; norms[i * 6 + 4] = 1;
       uvs[i * 4 + 0] = 0; uvs[i * 4 + 1] = t;
       uvs[i * 4 + 2] = 1; uvs[i * 4 + 3] = t;
       if (i < slices) {
@@ -842,6 +975,7 @@
       }
     }
     geo.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(norms, 3));
     geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
     geo.setIndex(indices);
     const mesh = new THREE.Mesh(geo, mat);
@@ -850,8 +984,8 @@
   }
 
   const roadMat = new THREE.MeshStandardMaterial({
-    map: roadTex.map, roughnessMap: roadTex.roughnessMap, normalMap: roadTex.normalMap,
-    normalScale: new THREE.Vector2(0.22, 0.22), roughness: 0.26, metalness: 0.28, envMapIntensity: 2.6, side: THREE.DoubleSide
+    map: asphaltRealTex, roughnessMap: roadTex.roughnessMap, normalMap: roadTex.normalMap,
+    normalScale: new THREE.Vector2(0.32, 0.32), roughness: 0.58, metalness: 0.14, envMapIntensity: 1.5, side: THREE.DoubleSide
   });
   const roadMesh = createRibbonMesh(ROAD_SLICES, roadMat);
   scene.add(roadMesh);
@@ -896,8 +1030,8 @@
   }
   const grassTex = makeTerrainGrassTex();
   const groundMat = new THREE.MeshStandardMaterial({
-    map: grassTex, color: 0xffffff, emissive: 0x162410, emissiveIntensity: 0.35,
-    roughness: 0.92, metalness: 0.02, side: THREE.DoubleSide
+    map: terrainAlpineTex, color: 0xffffff, emissive: 0x10140c, emissiveIntensity: 0.18,
+    roughness: 0.94, metalness: 0.01, side: THREE.DoubleSide
   });
   const shoulderL = createRibbonMesh(ROAD_SLICES, groundMat);
   const shoulderR = createRibbonMesh(ROAD_SLICES, groundMat);
@@ -976,79 +1110,255 @@
     roughness: 0.28
   });
 
+  // ── 100% Real Sculpted 3D Photorealistic Hypercars & Armored War-Rigs ─────
+  function makeSculptedCarBodyGeo(carW, carLen) {
+    // Sleek aerodynamic exotic supercar side-profile silhouette extruded across car width with smooth bevels!
+    const s = new THREE.Shape();
+    s.moveTo(-carLen * 0.50, 0.18); // front low splitter
+    s.lineTo(-carLen * 0.46, 0.44); // aggressive nose
+    s.lineTo(-carLen * 0.22, 0.62); // front fender arch
+    s.lineTo(-carLen * 0.05, 0.66); // hood cowl
+    s.lineTo(carLen * 0.32, 0.72);  // sculpted mid-engine deck
+    s.lineTo(carLen * 0.49, 0.68);  // rear deck lip
+    s.lineTo(carLen * 0.50, 0.24);  // rear diffuser
+    s.lineTo(-carLen * 0.50, 0.18);
+    const geo = new THREE.ExtrudeGeometry(s, {
+      depth: carW * 0.82,
+      bevelEnabled: true,
+      bevelSegments: 3,
+      steps: 1,
+      bevelSize: 0.14,
+      bevelThickness: 0.14
+    });
+    geo.translate(0, 0, -carW * 0.41);
+    geo.rotateY(Math.PI / 2); // align length along Z axis (-Z forward, +Z rear)
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  function makeCanopyGeo(carW, carLen) {
+    const s = new THREE.Shape();
+    s.moveTo(-carLen * 0.20, 0.62);
+    s.lineTo(-carLen * 0.02, 1.06); // swept raked windshield
+    s.lineTo(carLen * 0.18, 1.04);  // low exotic roofline
+    s.lineTo(carLen * 0.36, 0.68);  // fastback engine cover
+    s.lineTo(-carLen * 0.20, 0.62);
+    const geo = new THREE.ExtrudeGeometry(s, {
+      depth: carW * 0.56,
+      bevelEnabled: true,
+      bevelSegments: 2,
+      steps: 1,
+      bevelSize: 0.09,
+      bevelThickness: 0.11
+    });
+    geo.translate(0, 0, -carW * 0.28);
+    geo.rotateY(Math.PI / 2);
+    geo.computeVertexNormals();
+    return geo;
+  }
+
   function createHypercar(paintHex, isPlayer = false, rivalIdx = 0) {
     const group = new THREE.Group();
-    const carTex = isPlayer ? playerCarTex : rivalCarTexList[rivalIdx % rivalCarTexList.length];
-    const aspect = isPlayer ? (720 / 395) : (440 / 295);
-    const carW = isPlayer ? 3.25 : 3.05;
-    const carH = carW / aspect;
+    const carW = isPlayer ? 2.42 : 2.34;
+    const carLen = isPlayer ? 4.65 : 4.50;
 
-    const carMat = new THREE.MeshBasicMaterial({
-      map: carTex,
-      transparent: true,
-      alphaTest: 0.08,
-      side: THREE.DoubleSide,
-      depthWrite: true
+    const bodyPaintMat = new THREE.MeshStandardMaterial({
+      color: paintHex, metalness: 0.84, roughness: 0.16, envMapIntensity: 2.2
     });
-    const carBody = new THREE.Mesh(new THREE.PlaneGeometry(carW, carH), carMat);
-    carBody.position.set(0, carH * 0.5 + 0.04, 0);
-    group.add(carBody);
-
-    const aoShadow = new THREE.Mesh(
-      new THREE.PlaneGeometry(carW * 1.04, 4.4),
-      new THREE.MeshBasicMaterial({
-        map: makeSoftRadialTex('rgba(0,0,0,0.88)', 'rgba(0,0,0,0.42)'),
-        transparent: true,
-        depthWrite: false
-      })
-    );
-    aoShadow.rotation.x = -Math.PI / 2;
-    aoShadow.position.set(0, 0.04, -0.5);
-    group.add(aoShadow);
-
-    const haloMat = new THREE.SpriteMaterial({
-      map: redHaloTex,
-      transparent: true,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      opacity: 0.45
+    const carbonMat = new THREE.MeshStandardMaterial({
+      map: carbonWeaveTex, color: 0x262c36, metalness: 0.62, roughness: 0.28
     });
-    const brakeHaloL = new THREE.Sprite(haloMat);
-    brakeHaloL.position.set(-carW * 0.28, carH * 0.48, 0.14);
-    brakeHaloL.scale.set(1.25, 0.65, 1);
-    const brakeHaloR = new THREE.Sprite(haloMat);
-    brakeHaloR.position.set(carW * 0.28, carH * 0.48, 0.14);
-    brakeHaloR.scale.set(1.25, 0.65, 1);
-    group.add(brakeHaloL, brakeHaloR);
+    const glassMat = new THREE.MeshStandardMaterial({
+      color: 0x09131f, metalness: 0.96, roughness: 0.04, envMapIntensity: 2.8
+    });
+    const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe6edf5, metalness: 0.95, roughness: 0.12 });
+    const tireMat = new THREE.MeshStandardMaterial({ color: 0x16171a, roughness: 0.88, metalness: 0.08 });
+    const rimMat = new THREE.MeshStandardMaterial({ color: 0xd0d8e4, metalness: 0.92, roughness: 0.18 });
+    const caliperMat = new THREE.MeshBasicMaterial({ color: 0xff2218 });
 
+    // Main sculpted beveled 3D aerodynamic body & smoked-glass canopy
+    const bodyMesh = new THREE.Mesh(makeSculptedCarBodyGeo(carW, carLen), bodyPaintMat);
+    bodyMesh.position.set(0, 0.06, -carLen * 0.35);
+    group.add(bodyMesh);
+
+    const canopyMesh = new THREE.Mesh(makeCanopyGeo(carW, carLen), glassMat);
+    canopyMesh.position.set(0, 0.06, -carLen * 0.35);
+    group.add(canopyMesh);
+
+    // Carbon-fiber lower side skirts, front splitter & rear diffuser
+    const splitter = new THREE.Mesh(new THREE.BoxGeometry(carW * 0.98, 0.09, carLen * 1.02), carbonMat);
+    splitter.position.set(0, 0.20, -carLen * 0.35);
+    group.add(splitter);
+
+    const diffuser = new THREE.Mesh(new THREE.BoxGeometry(carW * 0.86, 0.26, 0.36), carbonMat);
+    diffuser.position.set(0, 0.30, carLen * 0.15);
+    group.add(diffuser);
+
+    // Sculpted side air-intake scoops
+    [-1, 1].forEach((side) => {
+      const intake = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.32, 1.25), carbonMat);
+      intake.position.set(side * (carW * 0.49), 0.56, -carLen * 0.22);
+      group.add(intake);
+      const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.11, 0.18), bodyPaintMat);
+      mirror.position.set(side * (carW * 0.52), 0.90, -carLen * 0.46);
+      group.add(mirror);
+    });
+
+    // Swan-neck carbon-fiber GT rear wing + dual uprights
+    const wingBlade = new THREE.Mesh(new THREE.BoxGeometry(carW * 1.04, 0.07, 0.44), carbonMat);
+    wingBlade.position.set(0, 1.22, carLen * 0.12);
+    wingBlade.rotation.x = 0.08;
+    group.add(wingBlade);
+    [-0.58, 0.58].forEach((sx) => {
+      const strut = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.46, 0.26), carbonMat);
+      strut.position.set(sx, 0.98, carLen * 0.08);
+      group.add(strut);
+    });
+    [-1, 1].forEach((side) => {
+      const endplate = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.26, 0.52), bodyPaintMat);
+      endplate.position.set(side * (carW * 0.52), 1.20, carLen * 0.12);
+      group.add(endplate);
+    });
+
+    // Full-width glowing LED rear taillight bar + dual LED headlights
+    const tailBar = new THREE.Mesh(new THREE.BoxGeometry(carW * 0.86, 0.11, 0.08), new THREE.MeshBasicMaterial({ color: 0xff1e18 }));
+    tailBar.position.set(0, 0.68, carLen * 0.19);
+    group.add(tailBar);
+
+    const hlMat = new THREE.MeshBasicMaterial({ color: 0xeef8ff });
+    [-carW * 0.32, carW * 0.32].forEach((hx) => {
+      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.13, 0.12), hlMat);
+      hl.position.set(hx, 0.50, -carLen * 0.86);
+      group.add(hl);
+    });
+
+    // Quad chrome exhaust tips + Nitro afterburner cones
     const flames = [];
     const flameMat = new THREE.MeshBasicMaterial({
-      color: 0x44e6ff,
-      transparent: true,
-      opacity: 0.0,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false
+      color: 0x44e6ff, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false
     });
-    [-0.36, -0.14, 0.14, 0.36].forEach((fx) => {
-      const f = new THREE.Mesh(new THREE.ConeGeometry(0.11, 1.3, 8), flameMat.clone());
+    const pipeGeo = new THREE.CylinderGeometry(0.07, 0.07, 0.28, 10);
+    pipeGeo.rotateX(Math.PI / 2);
+    [-0.38, -0.18, 0.18, 0.38].forEach((fx) => {
+      const pipe = new THREE.Mesh(pipeGeo, chromeMat);
+      pipe.position.set(fx, 0.32, carLen * 0.22);
+      group.add(pipe);
+      const f = new THREE.Mesh(new THREE.ConeGeometry(0.11, 1.45, 8), flameMat.clone());
       f.rotation.x = Math.PI / 2;
-      f.position.set(fx, carH * 0.22, 0.68);
+      f.position.set(fx, 0.32, carLen * 0.22 + 0.72);
       group.add(f);
       flames.push(f);
     });
 
+    // 4 Real Deep-Dish 3D Alloy Wheels + Brake Calipers
+    const wheels = [];
+    const wheelGeo = new THREE.CylinderGeometry(0.41, 0.41, 0.38, 18);
+    wheelGeo.rotateZ(Math.PI / 2);
+    const rimGeo = new THREE.CylinderGeometry(0.27, 0.27, 0.40, 12);
+    rimGeo.rotateZ(Math.PI / 2);
+    const spokeGeo = new THREE.BoxGeometry(0.42, 0.46, 0.06);
+    [[-carW * 0.46, -0.22], [carW * 0.46, -0.22], [-carW * 0.46, -carLen * 0.68], [carW * 0.46, -carLen * 0.68]].forEach(([wx, wz]) => {
+      const wg = new THREE.Group();
+      wg.add(new THREE.Mesh(wheelGeo, tireMat), new THREE.Mesh(rimGeo, rimMat));
+      const sp1 = new THREE.Mesh(spokeGeo, rimMat);
+      const sp2 = new THREE.Mesh(spokeGeo, rimMat); sp2.rotation.x = Math.PI / 2;
+      wg.add(sp1, sp2);
+      wg.position.set(wx, 0.41, wz);
+      group.add(wg);
+      wheels.push(wg);
+      const cal = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.22, 0.16), caliperMat);
+      cal.position.set(wx * 0.92, 0.42, wz + 0.14);
+      group.add(cal);
+    });
+
+    // Soft grounded contact shadow
+    const aoShadow = new THREE.Mesh(
+      new THREE.PlaneGeometry(carW * 1.32, carLen * 1.18),
+      new THREE.MeshBasicMaterial({
+        map: makeSoftRadialTex('rgba(0,0,0,0.88)', 'rgba(0,0,0,0.38)'),
+        transparent: true, depthWrite: false
+      })
+    );
+    aoShadow.rotation.x = -Math.PI / 2;
+    aoShadow.position.set(0, 0.03, -carLen * 0.35);
+    group.add(aoShadow);
+
+    // Glowing brake halos
+    const haloMat = new THREE.SpriteMaterial({
+      map: redHaloTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.55
+    });
+    const brakeHaloL = new THREE.Sprite(haloMat);
+    brakeHaloL.position.set(-carW * 0.34, 0.68, carLen * 0.22); brakeHaloL.scale.set(1.2, 0.65, 1);
+    const brakeHaloR = new THREE.Sprite(haloMat);
+    brakeHaloR.position.set(carW * 0.34, 0.68, carLen * 0.22); brakeHaloR.scale.set(1.2, 0.65, 1);
+    group.add(brakeHaloL, brakeHaloR);
+
+    // 3D Fury Wasteland Armor Kit (Roll Cage, Spiked Ram Bar, Side Stacks & Twin Rotary Roof Miniguns!)
+    const armorGroup = new THREE.Group();
+    const rustSteel = new THREE.MeshStandardMaterial({ color: 0x3b3530, metalness: 0.72, roughness: 0.58 });
+    const ramBar = new THREE.Mesh(new THREE.BoxGeometry(carW * 1.12, 0.34, 0.26), rustSteel);
+    ramBar.position.set(0, 0.42, -carLen * 0.90);
+    armorGroup.add(ramBar);
+    for (let sx = -0.95; sx <= 0.96; sx += 0.38) {
+      const spike = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.55, 5), chromeMat);
+      spike.rotation.x = -Math.PI / 2;
+      spike.position.set(sx, 0.42, -carLen * 0.96 - 0.18);
+      armorGroup.add(spike);
+    }
+    // Armored rear window louvers & side exhaust stacks
+    const louver = new THREE.Mesh(new THREE.BoxGeometry(carW * 0.60, 0.34, 0.85), rustSteel);
+    louver.position.set(0, 0.94, -carLen * 0.14);
+    louver.rotation.x = -0.25;
+    armorGroup.add(louver);
+    [-1, 1].forEach((side) => {
+      const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 1.25, 8), rustSteel);
+      stack.position.set(side * (carW * 0.54), 0.95, -carLen * 0.20);
+      stack.rotation.z = -side * 0.18;
+      armorGroup.add(stack);
+    });
+
+    let muzzleSprites = [], muzzleLight = null;
+    if (isPlayer) {
+      const gunMetal = new THREE.MeshStandardMaterial({ color: 0x262a30, metalness: 0.88, roughness: 0.25 });
+      const barrelGeo = new THREE.CylinderGeometry(0.09, 0.10, 1.75, 8);
+      barrelGeo.rotateX(Math.PI / 2);
+      [-0.58, 0.58].forEach((gx) => {
+        const housing = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.24, 0.68), gunMetal);
+        housing.position.set(gx, 1.24, -carLen * 0.36);
+        const barrel = new THREE.Mesh(barrelGeo, gunMetal);
+        barrel.position.set(gx, 1.26, -carLen * 0.58);
+        armorGroup.add(housing, barrel);
+        const mf = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: fireExplosionTex, color: 0xffee88, transparent: true,
+          blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0
+        }));
+        mf.position.set(gx, 1.28, -carLen * 0.80);
+        mf.scale.set(1.85, 1.85, 1);
+        armorGroup.add(mf);
+        muzzleSprites.push(mf);
+      });
+      muzzleLight = new THREE.PointLight(0xffaa22, 0, 26, 1.6);
+      muzzleLight.position.set(0, 1.5, -carLen * 0.82);
+      armorGroup.add(muzzleLight);
+    }
+    armorGroup.visible = false;
+    group.add(armorGroup);
+
     let brakeLight = null;
     if (isPlayer) {
-      brakeLight = new THREE.PointLight(0xff2218, 4.2, 10, 1.8);
-      brakeLight.position.set(0, 0.65, 1.6);
+      brakeLight = new THREE.PointLight(0xff2218, 4.5, 12, 1.8);
+      brakeLight.position.set(0, 0.75, carLen * 0.32);
       group.add(brakeLight);
-      const headBeam = new THREE.SpotLight(0xdff2ff, 12, 78, 0.48, 0.6, 1.3);
-      headBeam.position.set(0, 0.85, -1.2);
-      headBeam.target.position.set(0, 0.1, -36);
+      const headBeam = new THREE.SpotLight(0xdff2ff, 14, 82, 0.5, 0.6, 1.3);
+      headBeam.position.set(0, 0.90, -carLen * 0.85);
+      headBeam.target.position.set(0, 0.1, -38);
       group.add(headBeam, headBeam.target);
     }
 
-    group.userData = { wheels: [], flames, brakeLight, brakeHalos: [brakeHaloL, brakeHaloR], carBody };
+    group.userData = {
+      wheels, flames, brakeLight, brakeHalos: [brakeHaloL, brakeHaloR],
+      bodyPaintMat, baseColor: paintHex, turretGroup: armorGroup, muzzleSprites, muzzleLight
+    };
     return group;
   }
 
@@ -1164,10 +1474,14 @@
     sunLight.color.setHex(course.sunColor);
     sunLight.intensity = course.sunIntensity;
 
-    groundMat.color.setHex(courseIdx === 0 ? 0xb8d492 : (courseIdx === 1 ? 0x86a870 : (courseIdx === 3 ? 0xb86834 : 0x182234)));
-    groundMat.emissive.setHex(courseIdx === 0 ? 0x1d3014 : (courseIdx === 1 ? 0x122010 : (courseIdx === 3 ? 0x3b1808 : 0x060b16)));
-    roadMat.color.setHex(courseIdx === 2 ? 0x1c202a : (courseIdx === 3 ? 0x3a2c22 : 0x2c3038));
-    roadMat.roughness = (courseIdx === 2 || state.rainOn) ? 0.14 : (courseIdx === 3 ? 0.82 : 0.62);
+    groundMat.map = (courseIdx === 3) ? terrainDesertTex : terrainAlpineTex;
+    groundMat.color.setHex(courseIdx === 0 ? 0xd8e2c8 : (courseIdx === 1 ? 0xb8c8a8 : (courseIdx === 3 ? 0xe8c4a4 : 0x344258)));
+    groundMat.emissive.setHex(courseIdx === 3 ? 0x261206 : 0x0b1008);
+    groundMat.needsUpdate = true;
+    roadMat.map = asphaltRealTex;
+    roadMat.color.setHex(courseIdx === 2 ? 0x707c8e : (courseIdx === 3 ? 0xb89478 : 0xc8ced6));
+    roadMat.roughness = (courseIdx === 2 || state.rainOn) ? 0.22 : (courseIdx === 3 ? 0.84 : 0.64);
+    roadMat.needsUpdate = true;
     barrierGlassL.visible = (courseIdx === 2);
     barrierGlassR.visible = false;
 
@@ -1183,8 +1497,29 @@
     const steelMat = new THREE.MeshStandardMaterial({ color: 0x5c687c, metalness: 0.82, roughness: 0.24 });
     const treeMats = pineTexList.map((t) => new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.18, side: THREE.DoubleSide }));
     const fansMat = new THREE.MeshBasicMaterial({ map: roadsideFansTex, transparent: true, alphaTest: 0.16, side: THREE.DoubleSide });
-    const hillMatAlpine = new THREE.MeshStandardMaterial({ map: grassTex, color: 0xa2c07c, emissive: 0x16260e, emissiveIntensity: 0.25, roughness: 0.94, metalness: 0.01 });
-    const hillMatGP = new THREE.MeshStandardMaterial({ map: grassTex, color: 0x6f8e5c, emissive: 0x0f1c0c, emissiveIntensity: 0.25, roughness: 0.92, metalness: 0.02 });
+    const hillMatAlpine = new THREE.MeshStandardMaterial({ map: terrainAlpineTex, color: 0xcbd8b8, roughness: 0.95, metalness: 0.01 });
+    const hillMatGP = new THREE.MeshStandardMaterial({ map: terrainAlpineTex, color: 0x9cb48c, roughness: 0.93, metalness: 0.02 });
+    const footMat = new THREE.MeshStandardMaterial({ color: 0x6c727c, roughness: 0.88, metalness: 0.12 });
+    function addSupportedGantry(seg, label, colorHex, signW, signH, beamY, beamMat) {
+      const span = ROAD_W + 6.8;
+      const postX = span * 0.5;
+      // Twin grounded steel truss support towers + concrete footings (ZERO free-floating banners!)
+      [-1, 1].forEach((side) => {
+        const footing = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.2, 1.5), footMat);
+        footing.position.set(side * postX, 0.5, 0);
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.62, beamY + 0.4, 0.72), beamMat);
+        leg.position.set(side * postX, beamY * 0.5, 0);
+        const brace = new THREE.Mesh(new THREE.BoxGeometry(0.32, 3.2, 0.32), beamMat);
+        brace.position.set(side * (postX - 0.95), beamY - 1.2, 0);
+        brace.rotation.z = side * 0.68;
+        seg.add(footing, leg, brace);
+      });
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(span + 0.8, 0.95, 1.05), beamMat);
+      beam.position.set(0, beamY, 0);
+      const sign = makeNeonSignMesh(label, colorHex, signW, signH);
+      sign.position.set(0, beamY + 0.05, 0.60);
+      seg.add(beam, sign);
+    }
     const signLabels = ['APEX LIVE', 'MOONSKAI GP', 'ALPINE GT', 'GRAND PRIX', 'TOKYO EXPRESS', 'FULL SEND'];
 
     for (let i = 0; i < NUM_SEGS; i++) {
@@ -1218,12 +1553,7 @@
           }
         });
 
-        if (i % 5 === 2) {
-          const gantry = new THREE.Mesh(new THREE.BoxGeometry(ROAD_W + 6, 0.9, 1.0), steelMat);
-          gantry.position.set(0, 9.6, 0); seg.add(gantry);
-          const sign = makeNeonSignMesh('ALPINE GT LIVE', 0xff5a1f, 9.5, 2.2);
-          sign.position.set(0, 9.7, 0.58); seg.add(sign);
-        }
+        if (i % 5 === 2) addSupportedGantry(seg, 'ALPINE GT LIVE', 0xff5a1f, 9.5, 2.2, 9.6, steelMat);
 
         if (i % 4 === 1) {
           const mist = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeCloudTex, color: 0xeef5ff, transparent: true, opacity: 0.22, depthWrite: false }));
@@ -1286,16 +1616,11 @@
           }
         });
 
-        if (i % 5 === 1) {
-          const gantry = new THREE.Mesh(new THREE.BoxGeometry(ROAD_W + 7, 1.0, 1.3), steelMat);
-          gantry.position.set(0, 10.2, 0); seg.add(gantry);
-          const sign = makeNeonSignMesh('GRAND PRIX LIVE', 0xff4422, 10.8, 2.4);
-          sign.position.set(0, 10.3, 0.72); seg.add(sign);
-        }
+        if (i % 5 === 1) addSupportedGantry(seg, 'GRAND PRIX LIVE', 0xff4422, 10.8, 2.4, 10.2, steelMat);
 
       } else if (courseIdx === 3) {
         // ── COURSE 3: FURY WASTELAND (Apocalyptic Desert Canyon, Rust Barricades & Burning Oil Barrels!) ──
-        const mesaMat = new THREE.MeshStandardMaterial({ color: 0x9c4d24, roughness: 0.95, metalness: 0.04 });
+        const mesaMat = new THREE.MeshStandardMaterial({ map: terrainDesertTex, color: 0xd8a882, roughness: 0.96, metalness: 0.02 });
         const rustMat = new THREE.MeshStandardMaterial({ color: 0x4c2818, roughness: 0.82, metalness: 0.55 });
         [-1, 1].forEach((side) => {
           // Low desert sand dunes along far horizon (keeps photorealistic canyon sky unobstructed!)
@@ -1331,12 +1656,7 @@
             seg.add(flame);
           }
         });
-        if (i % 5 === 2) {
-          const gantry = new THREE.Mesh(new THREE.BoxGeometry(ROAD_W + 7, 1.1, 1.2), rustMat);
-          gantry.position.set(0, 9.8, 0); seg.add(gantry);
-          const sign = makeNeonSignMesh('FURY ROAD // WAR ZONE', 0xff5500, 11.4, 2.4);
-          sign.position.set(0, 9.9, 0.7); seg.add(sign);
-        }
+        if (i % 5 === 2) addSupportedGantry(seg, 'FURY ROAD // WAR ZONE', 0xff5500, 11.4, 2.4, 9.8, rustMat);
         if (i % 4 === 0) {
           const dust = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeCloudTex, color: 0xd98448, transparent: true, opacity: 0.24, depthWrite: false }));
           dust.position.set((i % 2 === 0 ? 1 : -1) * (HALF_ROAD + 28), 5.5, 0);
@@ -1377,12 +1697,7 @@
           seg.add(fans);
         }
 
-        if (i % 4 === 1) {
-          const truss = new THREE.Mesh(new THREE.BoxGeometry(ROAD_W + 6, 0.85, 0.9), steelMat);
-          truss.position.set(0, 10.6, 0); seg.add(truss);
-          const sign = makeNeonSignMesh(signLabels[i % signLabels.length], course.neonColors[i % course.neonColors.length], 10.2, 2.5);
-          sign.position.set(0, 10.7, 0.52); seg.add(sign);
-        }
+        if (i % 4 === 1) addSupportedGantry(seg, signLabels[i % signLabels.length], course.neonColors[i % course.neonColors.length], 10.2, 2.5, 10.6, steelMat);
       }
 
       const initWorldS = state.worldDist + (i - 1) * SEG_LEN;
@@ -1402,8 +1717,8 @@
 
   // ── Death Race Combat System: Twin Miniguns & Homing Warhead Missiles ─────
   const projectiles = [];
-  const tracerGeo = new THREE.BoxGeometry(0.18, 0.18, 4.2);
-  const tracerMat = new THREE.MeshBasicMaterial({ color: 0xffdd55 });
+  const tracerGeo = new THREE.BoxGeometry(0.16, 0.16, 11.5);
+  const tracerMat = new THREE.MeshBasicMaterial({ color: 0xffee66, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false });
   const missileGeo = new THREE.CylinderGeometry(0.18, 0.22, 2.4, 8);
   missileGeo.rotateX(Math.PI / 2);
   const missileMat = new THREE.MeshBasicMaterial({ color: 0xff5511 });
@@ -1411,15 +1726,25 @@
   function playGunShot() {
     if (!audioReady || !state.sfxOn) return;
     const now = audioCtx.currentTime;
+    // Heavy rotary cannon chest thump + supersonic muzzle crack
+    const thump = audioCtx.createOscillator();
+    thump.type = 'triangle';
+    thump.frequency.setValueAtTime(190, now);
+    thump.frequency.exponentialRampToValueAtTime(48, now + 0.06);
+    const tg = audioCtx.createGain();
+    tg.gain.setValueAtTime(0.36, now);
+    tg.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+    thump.connect(tg); tg.connect(masterGain); thump.start(now); thump.stop(now + 0.07);
+
     const src = audioCtx.createBufferSource();
-    src.buffer = makeNoiseBuffer(audioCtx, 0.08, false);
+    src.buffer = makeNoiseBuffer(audioCtx, 0.075, false);
     const flt = audioCtx.createBiquadFilter();
-    flt.type = 'bandpass'; flt.frequency.setValueAtTime(1100, now); flt.Q.value = 1.4;
+    flt.type = 'bandpass'; flt.frequency.setValueAtTime(1650, now); flt.Q.value = 1.2;
     const g = audioCtx.createGain();
-    g.gain.setValueAtTime(0.32, now);
-    g.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+    g.gain.setValueAtTime(0.38, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
     src.connect(flt); flt.connect(g); g.connect(masterGain);
-    src.start(now); src.stop(now + 0.08);
+    src.start(now); src.stop(now + 0.075);
   }
 
   function playMissileLaunch() {
@@ -1438,21 +1763,28 @@
 
   function fireMinigunBurst() {
     if (!state.deathRace || !state.running || state.finished) return;
-    state.gunCooldown = 0.095;
-    state.muzzleFlashTimer = 0.08;
+    state.gunCooldown = 0.068;
+    state.muzzleFlashTimer = 0.11;
+    state.camShake = Math.max(state.camShake, 0.09);
     playGunShot();
-    [-0.95, 0.95].forEach((sideX) => {
+    if (Math.random() < 0.08) playVoice('fury_guns');
+    [-0.82, 0.82].forEach((sideX) => {
       const m = new THREE.Mesh(tracerGeo, tracerMat);
-      m.position.set(state.playerX + sideX, 1.25, -2.5);
+      const jitterX = (Math.random() - 0.5) * 0.24;
+      m.position.set(state.playerX + sideX + jitterX, 1.32, -3.5);
       scene.add(m);
       projectiles.push({
         type: 'bullet',
         mesh: m,
-        dist: state.worldDist + 3.0,
-        laneX: state.playerX + sideX,
-        speed: state.speed + 230,
-        life: 1.1
+        dist: state.worldDist + 4.5,
+        laneX: state.playerX + sideX + jitterX,
+        speed: state.speed + 265,
+        life: 1.05
       });
+      // Gunsmoke puff from twin barrels
+      if (Math.random() < 0.45) {
+        spawnVfx('smoke', state.playerX + sideX, 1.5, -3.2, (Math.random() - 0.5) * 1.4, 1.4, 8, 0.75, 0.28, 0.35);
+      }
     });
   }
 
@@ -1483,18 +1815,19 @@
   }
 
   function applyVehicleSkinsForCourse(isDeath) {
-    if (playerCar && playerCar.userData.carBody) {
-      playerCar.userData.carBody.material.map = isDeath ? deathPlayerTex : playerCarTex;
-      playerCar.userData.carBody.material.needsUpdate = true;
-      playerCar.userData.carBody.scale.set(isDeath ? 1.14 : 1.0, isDeath ? 1.24 : 1.0, 1);
+    if (playerCar && playerCar.userData.bodyPaintMat) {
+      playerCar.userData.bodyPaintMat.color.setHex(isDeath ? 0x25282c : playerCar.userData.baseColor);
+      playerCar.userData.bodyPaintMat.roughness = isDeath ? 0.56 : 0.16;
+      playerCar.userData.bodyPaintMat.metalness = isDeath ? 0.65 : 0.86;
+      if (playerCar.userData.turretGroup) playerCar.userData.turretGroup.visible = isDeath;
     }
+    const raiderRustColors = [0x6e472b, 0x34383d, 0x7c3a20, 0x524634, 0x5e3022, 0x2f3338, 0x6b4b2a];
     rivals.forEach((rv, i) => {
-      if (rv.mesh && rv.mesh.userData.carBody) {
-        rv.mesh.userData.carBody.material.map = isDeath
-          ? raiderTexList[i % raiderTexList.length]
-          : rivalCarTexList[i % rivalCarTexList.length];
-        rv.mesh.userData.carBody.material.needsUpdate = true;
-        rv.mesh.userData.carBody.scale.set(isDeath ? 1.14 : 1.0, isDeath ? 1.18 : 1.0, 1);
+      if (rv.mesh && rv.mesh.userData.bodyPaintMat) {
+        rv.mesh.userData.bodyPaintMat.color.setHex(isDeath ? raiderRustColors[i % raiderRustColors.length] : rv.mesh.userData.baseColor);
+        rv.mesh.userData.bodyPaintMat.roughness = isDeath ? 0.62 : 0.16;
+        rv.mesh.userData.bodyPaintMat.metalness = isDeath ? 0.58 : 0.86;
+        if (rv.mesh.userData.turretGroup) rv.mesh.userData.turretGroup.visible = isDeath;
       }
     });
   }
@@ -1768,46 +2101,77 @@
     const activeCockpitImg = (state.deathRace && cockpitDeathReady) ? cockpitDeathImg : cockpitImg;
     const activeCockpitReady = (state.deathRace && cockpitDeathReady) ? cockpitDeathReady : cockpitImgReady;
 
-    if (state.deathRace) {
-      // Combat gun-sight reticle in open center windshield
-      const cx = w * 0.5, cy = h * 0.43;
-      ctx.save();
-      ctx.strokeStyle = state.muzzleFlashTimer > 0 ? 'rgba(255,220,80,0.92)' : 'rgba(255,110,30,0.65)';
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(cx, cy, 22, 0, Math.PI * 2); ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(cx - 32, cy); ctx.lineTo(cx - 12, cy);
-      ctx.moveTo(cx + 12, cy); ctx.lineTo(cx + 32, cy);
-      ctx.moveTo(cx, cy - 32); ctx.lineTo(cx, cy - 12);
-      ctx.moveTo(cx, cy + 12); ctx.lineTo(cx, cy + 32);
-      ctx.stroke();
-      if (state.muzzleFlashTimer > 0) {
-        [-1, 1].forEach((side) => {
-          const fx = w * (0.5 + side * 0.23), fy = h * 0.66;
-          const grd = ctx.createRadialGradient(fx, fy, 4, fx, fy, 52);
-          grd.addColorStop(0, 'rgba(255,250,200,0.95)');
-          grd.addColorStop(0.45, 'rgba(255,130,20,0.75)');
-          grd.addColorStop(1, 'rgba(255,60,0,0)');
-          ctx.fillStyle = grd;
-          ctx.beginPath(); ctx.arc(fx, fy, 52, 0, Math.PI * 2); ctx.fill();
-        });
-      }
-      ctx.restore();
-    }
-
     if (activeCockpitReady) {
+      const recoilY = state.muzzleFlashTimer > 0 ? (Math.random() * 4.5) : 0;
       const vibX = (Math.random() - 0.5) * Math.min(2.2, state.speed * 0.012) - state.steer * 10;
-      const vibY = (Math.random() - 0.5) * Math.min(1.6, state.speed * 0.009);
+      const vibY = (Math.random() - 0.5) * Math.min(1.6, state.speed * 0.009) + recoilY;
       const pad = 18;
-      // Seal roof tightly to top edge (y = -pad) while extending height 22% down so dashboard sits low & windshield is wide-open!
-      const drawY = -Math.round(h * 0.04) + vibY;
-      const drawH = Math.round(h * 1.24);
+      // Blower-free Fury cockpit trimmed cleanly at top/bottom for huge wide-open desert highway sightline!
+      const drawY = state.deathRace ? (-Math.round(h * 0.11) + vibY) : (-Math.round(h * 0.04) + vibY);
+      const drawH = state.deathRace ? Math.round(h * 1.19) : Math.round(h * 1.24);
       ctx.drawImage(activeCockpitImg, -pad + vibX, drawY, w + pad * 2, drawH);
 
+      if (state.deathRace) {
+        // Crisp combat reticle in open center road + blazing starburst muzzle flashes right on both hood minigun barrels!
+        const cx = w * 0.5, cy = h * 0.38;
+        ctx.save();
+        ctx.strokeStyle = state.muzzleFlashTimer > 0 ? 'rgba(255,225,90,0.92)' : 'rgba(255,120,35,0.58)';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.arc(cx, cy, 18, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(cx - 28, cy); ctx.lineTo(cx - 10, cy);
+        ctx.moveTo(cx + 10, cy); ctx.lineTo(cx + 28, cy);
+        ctx.moveTo(cx, cy - 28); ctx.lineTo(cx, cy - 10);
+        ctx.moveTo(cx, cy + 10); ctx.lineTo(cx, cy + 28);
+        ctx.stroke();
+
+        if (state.muzzleFlashTimer > 0) {
+          [-1, 1].forEach((side) => {
+            const fx = w * (0.5 + side * 0.255) + vibX;
+            const fy = h * 0.615 + vibY;
+            const rad = Math.min(w, h) * (0.09 + Math.random() * 0.045);
+
+            // Outer fiery orange-red bloom
+            const grd = ctx.createRadialGradient(fx, fy, 4, fx, fy, rad);
+            grd.addColorStop(0, 'rgba(255,255,235,0.98)');
+            grd.addColorStop(0.30, 'rgba(255,200,60,0.88)');
+            grd.addColorStop(0.65, 'rgba(255,95,10,0.45)');
+            grd.addColorStop(1, 'rgba(255,40,0,0)');
+            ctx.fillStyle = grd;
+            ctx.beginPath(); ctx.arc(fx, fy, rad, 0, Math.PI * 2); ctx.fill();
+
+            // Jagged starburst spikes shooting out of the rotary barrels
+            ctx.fillStyle = 'rgba(255,245,180,0.92)';
+            ctx.beginPath();
+            const spikes = 7;
+            const rotOff = Math.random() * Math.PI;
+            for (let s = 0; s < spikes * 2; s++) {
+              const ang = rotOff + (s * Math.PI) / spikes;
+              const r = (s % 2 === 0) ? rad * (0.85 + Math.random() * 0.35) : rad * 0.22;
+              const px = fx + Math.cos(ang) * r;
+              const py = fy + Math.sin(ang) * r;
+              if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+            ctx.fill();
+
+            // Blazing tracer streak converging toward center road reticle
+            ctx.strokeStyle = 'rgba(255,230,110,0.85)';
+            ctx.lineWidth = 3.2;
+            ctx.beginPath();
+            ctx.moveTo(fx, fy);
+            ctx.lineTo(cx + (Math.random() - 0.5) * 26, cy + (Math.random() - 0.5) * 18);
+            ctx.stroke();
+          });
+        }
+        ctx.restore();
+      }
+
+      // Compact digital speed/gear pod right above the center interactive steering wheel
       const podX = w * 0.5 + vibX;
-      const podY = h * 0.80 + vibY;
-      const podW = Math.min(w * 0.16, 200);
-      const podH = podW * 0.34;
+      const podY = h * 0.725 + vibY;
+      const podW = Math.min(w * 0.145, 178);
+      const podH = podW * 0.32;
 
       ctx.save();
       ctx.fillStyle = 'rgba(4, 10, 20, 0.86)';
@@ -2150,16 +2514,18 @@
       const mph = Math.round(state.speed * 2.23694);
       if (mph > state.bestMph) state.bestMph = mph;
 
-      // Dynamic Non-Repeating Commentary Triggers
+      // Dynamic 20-Voice Non-Repeating Commentary & Radio Triggers
       state.radioTimer -= dt;
       if (state.radioTimer <= 0) {
-        state.radioTimer = 24 + Math.random() * 10;
-        playVoice(Math.random() > 0.5 ? 'radio' : 'pit_tire');
+        state.radioTimer = 20 + Math.random() * 10;
+        if (state.deathRace) playRandomVoice(['fury_guns', 'radio', 'box_stay', 'halfway']);
+        else playRandomVoice(['radio', 'pit_tire', 'box_stay', 'apex_210', 'slipstream', 'halfway']);
       }
       state.sceneryVoiceTimer -= dt;
       if (state.sceneryVoiceTimer <= 0) {
-        state.sceneryVoiceTimer = 34 + Math.random() * 12;
-        playVoice(state.courseIdx === 0 ? 'fog' : 'pit_tire');
+        state.sceneryVoiceTimer = 28 + Math.random() * 12;
+        if (state.deathRace) playRandomVoice(['fury_guns', 'fury_ram', 'halfway']);
+        else playRandomVoice(state.courseIdx === 0 ? ['fog', 'two_wide', 'apex_210'] : ['two_wide', 'slipstream', 'pit_tire']);
       }
       if (!state.finalLapCalled && state.worldDist > RACE_DIST_M - 820) {
         state.finalLapCalled = true;
@@ -2220,6 +2586,20 @@
       playerBank - state.steer * 0.06
     );
     playerCar.userData.wheels.forEach((w) => { w.rotation.x -= state.speed * dt * 2.4; });
+    // Hide flat rear facade cleanly when player spins sideways so 3D chassis shines!
+    if (playerCar.userData.carBody) {
+      const spinAbs = Math.abs(Math.sin(state.spinAngle));
+      playerCar.userData.carBody.visible = (spinAbs < 0.32);
+    }
+    if (playerCar.userData.muzzleSprites && playerCar.userData.muzzleSprites.length) {
+      const firingNow = state.deathRace && state.muzzleFlashTimer > 0;
+      playerCar.userData.muzzleSprites.forEach((mf) => {
+        mf.material.opacity = firingNow ? (0.82 + Math.random() * 0.18) : 0;
+        const sc = 1.45 + Math.random() * 0.95;
+        mf.scale.set(sc, sc, 1);
+      });
+      if (playerCar.userData.muzzleLight) playerCar.userData.muzzleLight.intensity = firingNow ? (14 + Math.random() * 8) : 0;
+    }
     playerCar.userData.flames.forEach((fl) => {
       fl.material.opacity = state.boosting ? (0.68 + Math.random() * 0.32) : 0.0;
       fl.scale.set(1, 0.8 + Math.random() * 0.7, 1);
@@ -2277,6 +2657,9 @@
         rv.mesh.position.set(rx, ry, tr.z);
         rv.mesh.rotation.set(tr.pitch, tr.yaw + rv.spinAngle, tr.bank);
         rv.mesh.userData.wheels.forEach((w) => { w.rotation.x -= rv.speed * dt * 2.4; });
+        if (rv.mesh.userData.carBody) {
+          rv.mesh.userData.carBody.visible = (Math.abs(Math.sin(rv.spinAngle)) < 0.30);
+        }
 
         if (rv.burnTimer > 0) {
           rv.burnTimer -= dt;
@@ -2305,7 +2688,7 @@
               state.score += 500;
               triggerCrashExplosion(rx, ry + 0.8, tr.z);
               showToast('ARMOR RAM — RAIDER WRECKED +500!');
-              playVoice('crash', true);
+              playRandomVoice(['fury_ram', 'crash'], true);
             } else {
               // Spin both cars + fireball explosion!
               rv.spinVel = -pushDir * (8.5 + relSpeed * 0.12);
@@ -2332,10 +2715,10 @@
             state.nitro = Math.min(100, state.nitro + 18);
             state.score += 260;
             showToast('NEAR MISS +NITRO!');
-            playVoice(Math.random() > 0.45 ? 'overtake' : 'close');
+            playRandomVoice(['overtake', 'close', 'two_wide', 'apex_210']);
           } else {
             state.score += 120;
-            playVoice('overtake');
+            playRandomVoice(['overtake', 'slipstream', 'apex_210', 'two_wide']);
           }
         }
       }
@@ -2379,7 +2762,7 @@
             state.wrecks += 1; state.score += 750;
             triggerCrashExplosion(px, pyP, tr.z);
             showToast('DIRECT HIT — RAIDER DESTROYED +750!');
-            playVoice('crash', true);
+            playRandomVoice(['fury_missile', 'fury_ram', 'crash'], true);
           } else {
             rv.hp = (rv.hp === undefined ? 100 : rv.hp) - 22;
             spawnVfx('fire', px, pyP, tr.z, 0, 1.5, 4, 1.2, 0.22, 0.9);
@@ -2446,8 +2829,9 @@
     const shakeY = state.camShake > 0 ? (Math.random() - 0.5) * state.camShake * 0.8 : 0;
 
     if (state.camMode === 0) {
-      camera.position.set(state.playerX * 0.78 + shakeX, py + 2.85 + shakeY, 7.35);
-      camera.lookAt(lookTr.x * 0.45 + state.playerX * 0.35, lookTr.y * 0.45 + 0.75, -38);
+      // Slightly elevated 3rd-person chase cam so 3D player car stays prominently visible above the center wheel!
+      camera.position.set(state.playerX * 0.78 + shakeX, py + 3.45 + shakeY, 7.95);
+      camera.lookAt(lookTr.x * 0.45 + state.playerX * 0.35, lookTr.y * 0.45 + 0.55, -36);
       camera.rotation.z += (playerBank * 0.42 - state.steer * 0.025);
     } else {
       // 1st-Person Driver Eye View (inside hypercar windshield!)

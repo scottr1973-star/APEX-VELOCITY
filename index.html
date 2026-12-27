@@ -107,18 +107,19 @@
       pointer-events: none;
     }
 
-    /* Interactive Photorealistic Steering Wheel Controller */
+    /* Center Interactive Photorealistic Steering Wheel (Works in BOTH 1st & 3rd Person!) */
     #wheel-pad {
-      position: relative; width: 132px; height: 132px;
+      position: fixed; left: 50%; bottom: 6px; transform: translateX(-50%);
+      width: 136px; height: 136px; z-index: 20;
       display: flex; align-items: center; justify-content: center;
       pointer-events: auto; touch-action: none; cursor: grab;
       border-radius: 50%;
-      background: radial-gradient(circle, rgba(10,16,28,0.42) 0%, rgba(10,16,28,0.08) 70%, transparent 100%);
+      background: radial-gradient(circle, rgba(8,12,20,0.45) 0%, rgba(8,12,20,0.06) 72%, transparent 100%);
     }
     #wheel-pad:active { cursor: grabbing; }
     #touch-wheel-img {
-      width: 122px; height: auto; pointer-events: none;
-      filter: drop-shadow(0 6px 14px rgba(0,0,0,0.75));
+      width: 126px; height: auto; pointer-events: none;
+      filter: drop-shadow(0 6px 16px rgba(0,0,0,0.82));
       transform-origin: center center;
       will-change: transform;
     }
@@ -129,7 +130,7 @@
     }
 
     .gauge-cluster-wrap {
-      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
       pointer-events: none;
     }
     #gauge-canvas {
@@ -238,8 +239,9 @@
       .t-btn.gun, .t-btn.missile { width: 56px; height: 44px; }
     }
     @media (max-width: 560px) {
-      .hud-bottom { flex-wrap: wrap; row-gap: 6px; }
-      .gauge-cluster-wrap { order: -1; width: 100%; }
+      #wheel-pad { width: 112px; height: 112px; bottom: 4px; }
+      #touch-wheel-img { width: 104px; }
+      #gauge-canvas { width: 155px; height: 62px; }
     }
   </style>
 </head>
@@ -359,8 +361,8 @@
     </div>
   </div>
 
-  <script src="./three_with_gltf.min.js?v=6.0"></script>
-  <script src="./game.js?v=6.0"></script>
+  <script src="./three_with_gltf.min.js?v=7.0"></script>
+  <script src="./game.js?v=7.0"></script>
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
