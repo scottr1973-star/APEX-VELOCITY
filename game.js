@@ -922,14 +922,14 @@
     t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     return t;
   };
-  const adMoonskaiSponsorTex = loadAdTex('./assets/ads/ad_mge_showcase_bb.jpg');
+  const adMoonskaiSponsorTex = loadAdTex('./assets/ads/sponsor_moonskai_labs.jpg');
   const adPronomeBannerTex   = loadAdTex('./assets/ads/ad_pronome_banner.jpg');
   const adPhotonRacerTex     = loadAdTex('./assets/ads/ad_photon_racer_bb.jpg');
   const adMgeShowcaseTex     = loadAdTex('./assets/ads/ad_mge_showcase_bb.jpg');
   const adAshfallPosterTex   = loadAdTex('./assets/ads/ad_ashfall_poster.jpg');
   const adGlassLabPosterTex  = loadAdTex('./assets/ads/ad_glass_labyrinth.jpg');
   const trackSponsorDeck = [
-    { tex: adMoonskaiSponsorTex, w: 9.6, h: 4.8 },
+    { tex: adMoonskaiSponsorTex, w: 6.2, h: 6.2 },
     { tex: adPronomeBannerTex,   w: 9.8, h: 3.8 },
     { tex: adPhotonRacerTex,     w: 9.6, h: 5.0 },
     { tex: adAshfallPosterTex,   w: 5.2, h: 7.2 },
@@ -1569,11 +1569,11 @@
     return t;
   }
 
-  // v10.4 TRUE 360-DEGREE 4-QUADRANT PHOTOGRAPHIC SKIN CAR BUILDER
+  // v10.5 TRUE 360-DEGREE 4-QUADRANT PHOTOGRAPHIC SKIN CAR BUILDER
   // Maps a BoxGeometry (tapered into an aerodynamic GT3 / War-Rig silhouette) cleanly onto
   // the 1024x1024 4-quadrant photographic atlas with ZERO solid fascia/roof blocks hiding the skin!
   function makeAtlasCarTierGeo(w, h, len, opts = {}) {
-    // v10.4 Smooth-Curved Sculpted Supercar / Fastback Geometry (16x8x24 subdivisions, zero boxy edges!)
+    // v10.5 Smooth-Curved Sculpted Supercar / Fastback Geometry (16x8x24 subdivisions, zero boxy edges!)
     const segX = opts.segX ?? 16;
     const segY = opts.segY ?? 8;
     const segZ = opts.segZ ?? 24;
@@ -1719,7 +1719,7 @@
       ? furySkinTexList[0]
       : furySkinTexList[1 + (rivalIdx % (furySkinTexList.length - 1))];
 
-    // v10.4 True-Match Photographic Clearcoat PBR Material (high-gloss showroom sheen for GT3, matte steel for Fury)
+    // v10.5 True-Match Photographic Clearcoat PBR Material (high-gloss showroom sheen for GT3, matte steel for Fury)
     const bodyPaintMat = new THREE.MeshPhysicalMaterial({
       map: raceLiveryTex, color: 0xffffff, metalness: 0.18, roughness: 0.22,
       clearcoat: 0.92, clearcoatRoughness: 0.06, envMapIntensity: 1.15
@@ -1736,7 +1736,7 @@
     const tireSideMat = new THREE.MeshStandardMaterial({ map: tireSideTex, roughness: 0.55, metalness: 0.32 });
     const caliperMat = new THREE.MeshBasicMaterial({ color: 0xff2218 });
 
-    // 1. v10.4 Sculpted Lower Widebody Hull (pixel-exact UV mapping to clean-packed 360° photographic skin!)
+    // 1. v10.5 Sculpted Lower Widebody Hull (pixel-exact UV mapping to clean-packed 360° photographic skin!)
     const lowerH = 0.64;
     const bodyGeo = makeAtlasCarTierGeo(carW, lowerH, carLen, {
       topTaperX: 0.95, topTaperZFront: 0.96, topTaperZRear: 0.98, noseDrop: 0.13,
@@ -1749,7 +1749,7 @@
     bodyMesh.position.set(0, 0.24 + lowerH * 0.5, -carLen * 0.35);
     group.add(bodyMesh);
 
-    // 2. v10.4 Sleek Sloped-Windshield Upper Cabin Greenhouse (exact photographic windshield, #18 roof, side glass & rear glass!)
+    // 2. v10.5 Sleek Sloped-Windshield Upper Cabin Greenhouse (exact photographic windshield, #18 roof, side glass & rear glass!)
     const cabW = carW * 0.82;
     const cabH = 0.46;
     const cabLen = carLen * 0.54;
@@ -1857,7 +1857,7 @@
       spike.position.set(sx, 0.42, -carLen * 0.96 - 0.18);
       armorGroup.add(spike);
     }
-    // v10.4: Removed solid rear louver block so the photographic Fury rear glass & jerrycans stay 100% visible
+    // v10.5: Removed solid rear louver block so the photographic Fury rear glass & jerrycans stay 100% visible
     [-1, 1].forEach((side) => {
       const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 1.25, 8), rustSteel);
       stack.position.set(side * (carW * 0.54), 0.95, -carLen * 0.20);
@@ -2651,20 +2651,30 @@
       });
       const beam = new THREE.Mesh(new THREE.BoxGeometry(span + 0.8, 0.95, 1.05), beamMat);
       beam.position.set(0, beamY, 0);
-      const useMoonskaiGantry = false;
+      const useMoonskaiGantry = /MOONSKAI|ALPINE GT|GRAND PRIX|APEX/i.test(label);
       let sign;
       if (useMoonskaiGantry) {
+        // Dark brushed-charcoal sponsor fascia matching the original Moonskai Labs logo slate + unstretched 1:1 logo plaque
+        const slateMat = new THREE.MeshStandardMaterial({ color: 0x26292d, roughness: 0.52, metalness: 0.36 });
         const sFrame = new THREE.Mesh(new THREE.BoxGeometry(signW + 0.5, signH + 0.4, 0.32), beamMat);
-        const sFace = new THREE.Mesh(
-          new THREE.PlaneGeometry(signW, signH),
-          new THREE.MeshStandardMaterial({
-            map: adMoonskaiSponsorTex, emissiveMap: adMoonskaiSponsorTex,
-            emissive: new THREE.Color(0xffffff), emissiveIntensity: 0.42, roughness: 0.24, metalness: 0.32
-          })
-        );
-        sFace.position.z = 0.18;
+        const sBack = new THREE.Mesh(new THREE.PlaneGeometry(signW, signH), slateMat);
+        sBack.position.z = 0.17;
+        const logoSize = Math.min(signW, signH * 0.96);
+        const logoMat = new THREE.MeshStandardMaterial({
+          map: adMoonskaiSponsorTex, emissiveMap: adMoonskaiSponsorTex,
+          emissive: new THREE.Color(0xffffff), emissiveIntensity: 0.32, roughness: 0.28, metalness: 0.24
+        });
+        const sFace = new THREE.Mesh(new THREE.PlaneGeometry(logoSize, logoSize), logoMat);
+        sFace.position.z = 0.19;
+        // Subtle twin cyan accent bars flanking the centered 1:1 original logo
+        const accentMat = new THREE.MeshBasicMaterial({ color: 0x45d6df });
+        const barW = Math.max(0.6, (signW - logoSize) * 0.36);
+        const barL = new THREE.Mesh(new THREE.PlaneGeometry(barW, 0.16), accentMat);
+        barL.position.set(-(logoSize * 0.5 + barW * 0.65), 0, 0.19);
+        const barR = new THREE.Mesh(new THREE.PlaneGeometry(barW, 0.16), accentMat);
+        barR.position.set(logoSize * 0.5 + barW * 0.65, 0, 0.19);
         sign = new THREE.Group();
-        sign.add(sFrame, sFace);
+        sign.add(sFrame, sBack, sFace, barL, barR);
       } else {
         sign = makeNeonSignMesh(label, colorHex, signW, signH);
       }
@@ -2672,7 +2682,7 @@
       seg.add(beam, sign);
     }
 
-    // v10.4 Tactful Motorsport Trackside Sponsor Board (grounded steel truss + subtle floodlight)
+    // v10.5 Tactful Motorsport Trackside Sponsor Board (grounded steel truss + subtle floodlight)
     function addTracksideSponsorBoard(seg, side, distOut, idx, trussMat) {
       const item = trackSponsorDeck[idx % trackSponsorDeck.length];
       const boardGrp = new THREE.Group();
@@ -3627,7 +3637,7 @@
     }
   }
   btnTilt.addEventListener('click', toggleTiltSteering);
-  // v10.4: Start with Tilt Steering ON by default
+  // v10.5: Start with Tilt Steering ON by default
   if (state.tiltOn) {
     window.addEventListener('deviceorientation', handleDeviceOrientation, true);
     if (btnTilt) btnTilt.classList.add('active');
@@ -3643,7 +3653,7 @@
   }
   if (btnAuto) btnAuto.classList.toggle('active', state.autoGas);
 
-  // v10.4: Pause Button + Keyboard P / Escape + Pause Overlay
+  // v10.5: Pause Button + Keyboard P / Escape + Pause Overlay
   const btnPause = document.getElementById('btn-pause');
   const pauseOverlay = document.getElementById('pause-overlay');
   const btnResumeRace = document.getElementById('btn-resume-race');
