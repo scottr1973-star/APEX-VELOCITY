@@ -922,7 +922,7 @@
     t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     return t;
   };
-  const adMoonskaiSponsorTex = loadAdTex('./assets/ads/sponsor_moonskai_labs.jpg');
+  const adMoonskaiSponsorTex = loadAdTex('./assets/ads/ad_mge_showcase_bb.jpg');
   const adPronomeBannerTex   = loadAdTex('./assets/ads/ad_pronome_banner.jpg');
   const adPhotonRacerTex     = loadAdTex('./assets/ads/ad_photon_racer_bb.jpg');
   const adMgeShowcaseTex     = loadAdTex('./assets/ads/ad_mge_showcase_bb.jpg');
@@ -1569,51 +1569,25 @@
     return t;
   }
 
-  // v10.3 TRUE 360-DEGREE 4-QUADRANT PHOTOGRAPHIC SKIN CAR BUILDER
+  // v10.4 TRUE 360-DEGREE 4-QUADRANT PHOTOGRAPHIC SKIN CAR BUILDER
   // Maps a BoxGeometry (tapered into an aerodynamic GT3 / War-Rig silhouette) cleanly onto
   // the 1024x1024 4-quadrant photographic atlas with ZERO solid fascia/roof blocks hiding the skin!
   function makeAtlasCarTierGeo(w, h, len, opts = {}) {
-    const geo = new THREE.BoxGeometry(w, h, len, 1, 1, 1);
+    // v10.4 Smooth-Curved Sculpted Supercar / Fastback Geometry (16x8x24 subdivisions, zero boxy edges!)
+    const segX = opts.segX ?? 16;
+    const segY = opts.segY ?? 8;
+    const segZ = opts.segZ ?? 24;
+    const geo = new THREE.BoxGeometry(w, h, len, segX, segY, segZ);
     const pos = geo.attributes.position;
-    // Subtle aerodynamic taper: narrow nose slightly & rake cabin roof/windshield
+    const uv = geo.attributes.uv;
+
+    const halfW = w * 0.5, halfH = h * 0.5, halfL = len * 0.5;
     const topTaperX = opts.topTaperX ?? 1.0;
     const topTaperZFront = opts.topTaperZFront ?? 1.0;
     const topTaperZRear = opts.topTaperZRear ?? 1.0;
     const noseDrop = opts.noseDrop ?? 0.0;
-    for (let i = 0; i < pos.count; i++) {
-      let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-      const isTop = y > 0;
-      const isFront = z < 0;
-      if (isTop) {
-        x *= topTaperX;
-        if (isFront) {
-          z *= topTaperZFront;
-          y -= noseDrop;
-        } else {
-          z *= topTaperZRear;
-        }
-      }
-      pos.setXYZ(i, x, y, z);
-    }
-    geo.computeVertexNormals();
+    const isCabin = !!opts.isCabin;
 
-    // BoxGeometry face order: 0:+X(Right), 1:-X(Left), 2:+Y(Top), 3:-Y(Bottom), 4:+Z(Rear), 5:-Z(Front)
-    // Atlas quadrants (WebGL v=0 bottom, v=1 top):
-    //   Top-Down: u 0.02..0.48, v 0.02..0.98 (v=0.98 = Front -Z, v=0.02 = Rear +Z)
-    //   Side Profile (nose on LEFT u=0.51, rear on RIGHT u=0.99): u 0.51..0.99, v 0.52..0.98
-    //   Front Straight-On: u 0.51..0.74, v 0.02..0.48
-    //   Rear Straight-On:  u 0.76..0.99, v 0.02..0.48
-    const uv = geo.attributes.uv;
-    const setFace = (faceIdx, u0, v0, u1, v1, flipU = false) => {
-      const b = faceIdx * 4;
-      const a = flipU ? u1 : u0;
-      const c = flipU ? u0 : u1;
-      // Three.js BoxGeometry vertex order per face: 0:TL, 1:TR, 2:BL, 3:BR
-      uv.setXY(b + 0, a, v1);
-      uv.setXY(b + 1, c, v1);
-      uv.setXY(b + 2, a, v0);
-      uv.setXY(b + 3, c, v0);
-    };
     const sU0 = opts.sideU0 ?? 0.515, sU1 = opts.sideU1 ?? 0.985;
     const sV0 = opts.sideV0 ?? 0.53,  sV1 = opts.sideV1 ?? 0.75;
     const fU0 = opts.frontU0 ?? 0.52, fU1 = opts.frontU1 ?? 0.73;
@@ -1623,18 +1597,98 @@
     const tU0 = opts.topU0 ?? 0.03,   tU1 = opts.topU1 ?? 0.47;
     const tV0 = opts.topV0 ?? 0.03,   tV1 = opts.topV1 ?? 0.97;
 
-    // 0: +X (Right Side — when looking at +X from outside, +Z Rear is LEFT, -Z Front is RIGHT -> flipU=true so nose u=0.515 is at -Z!)
-    setFace(0, sU0, sV0, sU1, sV1, true);
-    // 1: -X (Left Side — when looking at -X from outside, -Z Front is LEFT, +Z Rear is RIGHT -> flipU=false so nose u=0.515 is at -Z!)
-    setFace(1, sU0, sV0, sU1, sV1, false);
-    // 2: +Y (Top — BoxGeometry +Y has -Z Front at top (v1) and +Z Rear at bottom (v0)!)
-    setFace(2, tU0, tV0, tU1, tV1, false);
-    // 3: -Y (Underbody)
-    setFace(3, 0.02, 0.02, 0.05, 0.05, false);
-    // 4: +Z (Rear Straight-On — what the 3rd-person chase camera sees!)
-    setFace(4, rU0, rV0, rU1, rV1, false);
-    // 5: -Z (Front Straight-On)
-    setFace(5, fU0, fV0, fU1, fV1, false);
+    // Remap UVs per subdivided face group before vertex sculpting (preserves exact 0..1 face coords!)
+    const norms = geo.attributes.normal;
+    for (let i = 0; i < pos.count; i++) {
+      const nx = norms.getX(i), ny = norms.getY(i), nz = norms.getZ(i);
+      const u = uv.getX(i), v = uv.getY(i);
+      if (nx > 0.5) {
+        // +X Right Side (flipU=true so nose u=sU0 is at -Z)
+        uv.setXY(i, sU1 + (sU0 - sU1) * u, sV0 + (sV1 - sV0) * v);
+      } else if (nx < -0.5) {
+        // -X Left Side (flipU=false)
+        uv.setXY(i, sU0 + (sU1 - sU0) * u, sV0 + (sV1 - sV0) * v);
+      } else if (ny > 0.5) {
+        // +Y Top
+        uv.setXY(i, tU0 + (tU1 - tU0) * u, tV0 + (tV1 - tV0) * v);
+      } else if (ny < -0.5) {
+        // -Y Underbody
+        uv.setXY(i, 0.02 + 0.03 * u, 0.02 + 0.03 * v);
+      } else if (nz > 0.5) {
+        // +Z Rear Straight-On
+        uv.setXY(i, rU0 + (rU1 - rU0) * u, rV0 + (rV1 - rV0) * v);
+      } else {
+        // -Z Front Straight-On
+        uv.setXY(i, fU0 + (fU1 - fU0) * u, fV0 + (fV1 - fV0) * v);
+      }
+    }
+
+    // Sculpt smooth automotive curves (rounded nose, crowned hood/roof, beveled fenders, fastback rake!)
+    for (let i = 0; i < pos.count; i++) {
+      const ox = pos.getX(i), oy = pos.getY(i), oz = pos.getZ(i);
+      const ax = ox / halfW;          // -1..+1 left-to-right
+      const ay = Math.max(0, Math.min(1, (oy + halfH) / h)); // 0..1 bottom-to-top (clamped against -0)
+      const az = oz / halfL;          // -1..+1 front(-1)-to-rear(+1)
+
+      let x = ox, y = oy, z = oz;
+
+      if (isCabin) {
+        // Sleek curved coupe greenhouse: smooth arch top, raked windshield & fastback rear glass
+        const archY = Math.pow(ay, 0.85);
+        // Smooth side tumblehome curve (widest at beltline ay=0, curves inward smoothly toward roof)
+        const sideCurve = 1.0 - (1.0 - topTaperX) * Math.pow(ay, 1.35);
+        // Roof longitudinal taper (pinches slightly narrower at front windshield & rear fastback)
+        const planTaper = 1.0 - 0.14 * az * az;
+        x *= sideCurve * planTaper;
+
+        // Smooth front windshield & rear fastback slope
+        const zScale = az < 0
+          ? 1.0 - (1.0 - topTaperZFront) * Math.pow(ay, 1.15)
+          : 1.0 - (1.0 - topTaperZRear) * Math.pow(ay, 1.20);
+        z *= zScale;
+
+        // Smooth dome crown across roof width & length (eliminates flat box top!)
+        const crownX = Math.cos(ax * Math.PI * 0.5);
+        const crownZ = Math.cos(az * Math.PI * 0.45);
+        const bevelEdge = (1.0 - Math.pow(Math.abs(ax), 3.0)) * (1.0 - Math.pow(Math.abs(az), 3.0));
+        y = -halfH + h * archY + 0.085 * crownX * crownZ * ay - 0.055 * (1.0 - bevelEdge) * ay;
+      } else {
+        // Sculpted GT3 widebody lower hull: rounded nose, curved fenders, smooth shoulder bevels!
+        const absX = Math.abs(ax);
+        const absZ = Math.abs(az);
+
+        // Smooth rounded nose & tail planform curve (front nose rounds in smoothly, rear tapers cleanly)
+        const noseRound = az < -0.55 ? Math.pow((-az - 0.55) / 0.45, 2.0) : 0.0;
+        const tailRound = az >  0.65 ? Math.pow((az - 0.65) / 0.35, 2.0) : 0.0;
+        const fenderFlare = 1.0 + 0.045 * Math.sin(az * Math.PI * 2.0) * (1.0 - ay * 0.5);
+        const tumblehome = 1.0 - (1.0 - topTaperX) * Math.pow(ay, 1.6);
+        x *= tumblehome * fenderFlare * (1.0 - 0.16 * noseRound - 0.09 * tailRound);
+
+        // Soft front bumper curvature (center of nose protrudes forward, corners wrap smoothly back!)
+        if (az < -0.5) {
+          z += 0.24 * Math.pow(absX, 2.2) * ((-az - 0.5) / 0.5);
+        }
+        // Soft rear bumper wraparound
+        if (az > 0.6) {
+          z -= 0.14 * Math.pow(absX, 2.2) * ((az - 0.6) / 0.4);
+        }
+
+        // Smooth upper-shoulder bevel + aerodynamic hood slope downward toward nose!
+        const shoulderBevel = Math.max(0, (absX - 0.72) / 0.28);
+        const edgeBevelZ = Math.max(0, (absZ - 0.80) / 0.20);
+        const hoodSlope = az < 0 ? noseDrop * Math.pow(Math.max(0, -az), 1.35) * ay : 0.0;
+        const hoodCrown = 0.055 * Math.cos(ax * Math.PI * 0.5) * ay;
+        const topRoundDrop = (0.11 * shoulderBevel * shoulderBevel + 0.09 * edgeBevelZ * edgeBevelZ) * Math.pow(ay, 1.4);
+        // Subtle lower rocker tuck-in at the very bottom
+        const rockerTuck = (1.0 - ay) * (1.0 - ay) * 0.06 * absX;
+        x *= (1.0 - rockerTuck);
+        y = y + hoodCrown - hoodSlope - topRoundDrop;
+      }
+
+      pos.setXYZ(i, x, y, z);
+    }
+
+    geo.computeVertexNormals();
     uv.needsUpdate = true;
     return geo;
   }
@@ -1665,7 +1719,7 @@
       ? furySkinTexList[0]
       : furySkinTexList[1 + (rivalIdx % (furySkinTexList.length - 1))];
 
-    // v10.3 True-Match Photographic Clearcoat PBR Material (high-gloss showroom sheen for GT3, matte steel for Fury)
+    // v10.4 True-Match Photographic Clearcoat PBR Material (high-gloss showroom sheen for GT3, matte steel for Fury)
     const bodyPaintMat = new THREE.MeshPhysicalMaterial({
       map: raceLiveryTex, color: 0xffffff, metalness: 0.18, roughness: 0.22,
       clearcoat: 0.92, clearcoatRoughness: 0.06, envMapIntensity: 1.15
@@ -1682,7 +1736,7 @@
     const tireSideMat = new THREE.MeshStandardMaterial({ map: tireSideTex, roughness: 0.55, metalness: 0.32 });
     const caliperMat = new THREE.MeshBasicMaterial({ color: 0xff2218 });
 
-    // 1. v10.3 Sculpted Lower Widebody Hull (pixel-exact UV mapping to clean-packed 360° photographic skin!)
+    // 1. v10.4 Sculpted Lower Widebody Hull (pixel-exact UV mapping to clean-packed 360° photographic skin!)
     const lowerH = 0.64;
     const bodyGeo = makeAtlasCarTierGeo(carW, lowerH, carLen, {
       topTaperX: 0.95, topTaperZFront: 0.96, topTaperZRear: 0.98, noseDrop: 0.13,
@@ -1695,12 +1749,13 @@
     bodyMesh.position.set(0, 0.24 + lowerH * 0.5, -carLen * 0.35);
     group.add(bodyMesh);
 
-    // 2. v10.3 Sleek Sloped-Windshield Upper Cabin Greenhouse (exact photographic windshield, #18 roof, side glass & rear glass!)
+    // 2. v10.4 Sleek Sloped-Windshield Upper Cabin Greenhouse (exact photographic windshield, #18 roof, side glass & rear glass!)
     const cabW = carW * 0.82;
     const cabH = 0.46;
     const cabLen = carLen * 0.54;
     const cabinGeo = makeAtlasCarTierGeo(cabW, cabH, cabLen, {
-      topTaperX: 0.78, topTaperZFront: 0.62, topTaperZRear: 0.66, noseDrop: 0.02,
+      isCabin: true,
+      topTaperX: 0.76, topTaperZFront: 0.62, topTaperZRear: 0.66, noseDrop: 0.02,
       sideU0: 0.660, sideU1: 0.935, sideV0: 0.750, sideV1: 0.985,
       frontU0: 0.530, frontU1: 0.720, frontV0: 0.365, frontV1: 0.492,
       rearU0: 0.780, rearU1: 0.970, rearV0: 0.365, rearV1: 0.492,
@@ -1802,7 +1857,7 @@
       spike.position.set(sx, 0.42, -carLen * 0.96 - 0.18);
       armorGroup.add(spike);
     }
-    // v10.3: Removed solid rear louver block so the photographic Fury rear glass & jerrycans stay 100% visible
+    // v10.4: Removed solid rear louver block so the photographic Fury rear glass & jerrycans stay 100% visible
     [-1, 1].forEach((side) => {
       const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 1.25, 8), rustSteel);
       stack.position.set(side * (carW * 0.54), 0.95, -carLen * 0.20);
@@ -2596,7 +2651,7 @@
       });
       const beam = new THREE.Mesh(new THREE.BoxGeometry(span + 0.8, 0.95, 1.05), beamMat);
       beam.position.set(0, beamY, 0);
-      const useMoonskaiGantry = (label === 'MOONSKAI LABS');
+      const useMoonskaiGantry = false;
       let sign;
       if (useMoonskaiGantry) {
         const sFrame = new THREE.Mesh(new THREE.BoxGeometry(signW + 0.5, signH + 0.4, 0.32), beamMat);
@@ -2617,7 +2672,7 @@
       seg.add(beam, sign);
     }
 
-    // v10.3 Tactful Motorsport Trackside Sponsor Board (grounded steel truss + subtle floodlight)
+    // v10.4 Tactful Motorsport Trackside Sponsor Board (grounded steel truss + subtle floodlight)
     function addTracksideSponsorBoard(seg, side, distOut, idx, trussMat) {
       const item = trackSponsorDeck[idx % trackSponsorDeck.length];
       const boardGrp = new THREE.Group();
@@ -2673,7 +2728,7 @@
           }
         });
 
-        if (i % 5 === 2) addSupportedGantry(seg, (i % 10 === 2) ? 'MOONSKAI LABS' : 'ALPINE GT LIVE', 0xff5a1f, 9.8, 3.0, 9.6, steelMat);
+        if (i % 5 === 2) addSupportedGantry(seg, (i % 10 === 2) ? 'ALPINE GT LIVE' : 'APEX VELOCITY', 0xff5a1f, 9.8, 3.0, 9.6, steelMat);
         if (i % 5 === 0) addTracksideSponsorBoard(seg, (i % 10 === 0) ? 1 : -1, HALF_ROAD + 7.5, Math.floor(i / 5), steelMat);
 
         if (i % 4 === 1) {
@@ -2716,7 +2771,7 @@
           }
         });
 
-        if (i % 5 === 1) addSupportedGantry(seg, (i % 10 === 1) ? 'MOONSKAI LABS' : 'GRAND PRIX LIVE', 0xff4422, 10.8, 3.2, 10.2, steelMat);
+        if (i % 5 === 1) addSupportedGantry(seg, (i % 10 === 1) ? 'GRAND PRIX LIVE' : 'APEX VELOCITY', 0xff4422, 10.8, 3.2, 10.2, steelMat);
         if (i % 5 === 3) addTracksideSponsorBoard(seg, (i % 10 === 3) ? -1 : 1, HALF_ROAD + 8.0, Math.floor(i / 5) + 1, steelMat);
 
       } else if (courseIdx === 3) {
@@ -2808,7 +2863,7 @@
           addOceanVessel(seg, 'buoy', HALF_ROAD + 20 + (i % 3) * 6, (i % 2 === 0 ? 6 : -6));
         }
 
-        if (i % 4 === 1) addSupportedGantry(seg, (i % 8 === 1) ? 'MOONSKAI LABS' : signLabels[i % signLabels.length], course.neonColors[i % course.neonColors.length], 10.2, 3.1, 10.6, steelMat);
+        if (i % 4 === 1) addSupportedGantry(seg, (i % 8 === 1) ? signLabels[i % signLabels.length] : 'APEX VELOCITY', course.neonColors[i % course.neonColors.length], 10.2, 3.1, 10.6, steelMat);
         if (i % 5 === 2) addTracksideSponsorBoard(seg, 1, HALF_ROAD + 7.2, Math.floor(i / 5) + 2, steelMat);
       }
 
@@ -3572,7 +3627,7 @@
     }
   }
   btnTilt.addEventListener('click', toggleTiltSteering);
-  // v10.3: Start with Tilt Steering ON by default
+  // v10.4: Start with Tilt Steering ON by default
   if (state.tiltOn) {
     window.addEventListener('deviceorientation', handleDeviceOrientation, true);
     if (btnTilt) btnTilt.classList.add('active');
@@ -3588,7 +3643,7 @@
   }
   if (btnAuto) btnAuto.classList.toggle('active', state.autoGas);
 
-  // v10.3: Pause Button + Keyboard P / Escape + Pause Overlay
+  // v10.4: Pause Button + Keyboard P / Escape + Pause Overlay
   const btnPause = document.getElementById('btn-pause');
   const pauseOverlay = document.getElementById('pause-overlay');
   const btnResumeRace = document.getElementById('btn-resume-race');
