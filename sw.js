@@ -1,4 +1,4 @@
-const CACHE_NAME = 'apex-velocity-v101-0-real-360-cars-living-ocean-fury-dunes';
+const CACHE_NAME = 'apex-velocity-v10-7-glamis-photoreal-dunes';
 const ASSETS = [
   './',
   './index.html',

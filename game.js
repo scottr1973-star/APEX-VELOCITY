@@ -262,16 +262,16 @@
     },
     {
       id: 3,
-      name: 'FURY WASTELAND — OPEN WORLD',
+      name: 'FURY DUNES — GLAMIS OPEN WORLD',
       deathRace: true,
-      skyTop: '#6b2a10',
-      skyMid: '#b8501c',
-      skyHorizon: '#e88b3a',
-      fogColor: 0xa64e22,
-      fogDensity: 0.00062,
-      ambient: 0xffc088,
-      sunColor: 0xff9438,
-      sunIntensity: 2.55,
+      skyTop: '#144b96',
+      skyMid: '#4f92d6',
+      skyHorizon: '#e8d7b8',
+      fogColor: 0xdccbb0,
+      fogDensity: 0.00026,
+      ambient: 0xffe6c2,
+      sunColor: 0xfff0cc,
+      sunIntensity: 2.75,
       defaultRain: false,
       curveAmp1: 21, curveFreq1: 0.0046, curveAmp2: 11, curveFreq2: 0.0102,
       hillAmp1: 7.4, hillFreq1: 0.0062, hillAmp2: 3.2, hillFreq2: 0.0132,
@@ -1569,11 +1569,11 @@
     return t;
   }
 
-  // v10.5 TRUE 360-DEGREE 4-QUADRANT PHOTOGRAPHIC SKIN CAR BUILDER
+  // v10.6 TRUE 360-DEGREE 4-QUADRANT PHOTOGRAPHIC SKIN CAR BUILDER
   // Maps a BoxGeometry (tapered into an aerodynamic GT3 / War-Rig silhouette) cleanly onto
   // the 1024x1024 4-quadrant photographic atlas with ZERO solid fascia/roof blocks hiding the skin!
   function makeAtlasCarTierGeo(w, h, len, opts = {}) {
-    // v10.5 Smooth-Curved Sculpted Supercar / Fastback Geometry (16x8x24 subdivisions, zero boxy edges!)
+    // v10.6 Smooth-Curved Sculpted Supercar / Fastback Geometry (16x8x24 subdivisions, zero boxy edges!)
     const segX = opts.segX ?? 16;
     const segY = opts.segY ?? 8;
     const segZ = opts.segZ ?? 24;
@@ -1719,7 +1719,7 @@
       ? furySkinTexList[0]
       : furySkinTexList[1 + (rivalIdx % (furySkinTexList.length - 1))];
 
-    // v10.5 True-Match Photographic Clearcoat PBR Material (high-gloss showroom sheen for GT3, matte steel for Fury)
+    // v10.6 True-Match Photographic Clearcoat PBR Material (high-gloss showroom sheen for GT3, matte steel for Fury)
     const bodyPaintMat = new THREE.MeshPhysicalMaterial({
       map: raceLiveryTex, color: 0xffffff, metalness: 0.18, roughness: 0.22,
       clearcoat: 0.92, clearcoatRoughness: 0.06, envMapIntensity: 1.15
@@ -1736,7 +1736,7 @@
     const tireSideMat = new THREE.MeshStandardMaterial({ map: tireSideTex, roughness: 0.55, metalness: 0.32 });
     const caliperMat = new THREE.MeshBasicMaterial({ color: 0xff2218 });
 
-    // 1. v10.5 Sculpted Lower Widebody Hull (pixel-exact UV mapping to clean-packed 360° photographic skin!)
+    // 1. v10.6 Sculpted Lower Widebody Hull (pixel-exact UV mapping to clean-packed 360° photographic skin!)
     const lowerH = 0.64;
     const bodyGeo = makeAtlasCarTierGeo(carW, lowerH, carLen, {
       topTaperX: 0.95, topTaperZFront: 0.96, topTaperZRear: 0.98, noseDrop: 0.13,
@@ -1749,7 +1749,7 @@
     bodyMesh.position.set(0, 0.24 + lowerH * 0.5, -carLen * 0.35);
     group.add(bodyMesh);
 
-    // 2. v10.5 Sleek Sloped-Windshield Upper Cabin Greenhouse (exact photographic windshield, #18 roof, side glass & rear glass!)
+    // 2. v10.6 Sleek Sloped-Windshield Upper Cabin Greenhouse (exact photographic windshield, #18 roof, side glass & rear glass!)
     const cabW = carW * 0.82;
     const cabH = 0.46;
     const cabLen = carLen * 0.54;
@@ -1857,7 +1857,7 @@
       spike.position.set(sx, 0.42, -carLen * 0.96 - 0.18);
       armorGroup.add(spike);
     }
-    // v10.5: Removed solid rear louver block so the photographic Fury rear glass & jerrycans stay 100% visible
+    // v10.6: Removed solid rear louver block so the photographic Fury rear glass & jerrycans stay 100% visible
     [-1, 1].forEach((side) => {
       const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 1.25, 8), rustSteel);
       stack.position.set(side * (carW * 0.54), 0.95, -carLen * 0.20);
@@ -2009,27 +2009,131 @@
 
   function getDesertHeight(x, z) {
     const distC = Math.hypot(x, z);
-    const flatBlend = Math.min(1, Math.max(0, (distC - 68) / 110));
-    // Massive climbable rolling sand dunes + wind-carved ridged crests + dune battle bowls!
-    const macroWave = Math.sin(x * 0.0042 + 0.4) * Math.cos(z * 0.0046 - 0.3) * 14.5;
-    const ridge1 = (1.0 - Math.abs(Math.sin(x * 0.0078 + z * 0.0054))) * 9.2 - 4.0;
-    const ridge2 = Math.sin((x - z) * 0.0135) * Math.cos((x + z) * 0.0095) * 4.2;
-    const microRipple = Math.sin(x * 0.028) * Math.cos(z * 0.031) * 0.9;
-    const dunes = (macroWave + ridge1 + ridge2 + microRipple) * flatBlend;
-    const rim = distC > 1210 ? Math.pow((distC - 1210) / 140, 2) * 58 : 0;
+    const flatBlend = Math.min(1, Math.max(0, (distC - 58) / 95));
+    // v10.6 Glamis / Buttercup Sweeping Golden Sand Dunes + Wind-Carved Razorback Crests + Climbable Sand Wall!
+    const macroWave = Math.sin(x * 0.0038 + 0.4) * Math.cos(z * 0.0042 - 0.3) * 18.5;
+    const ridge1 = (1.0 - Math.abs(Math.sin(x * 0.0068 + z * 0.0046))) * 11.8 - 4.8;
+    const ridge2 = Math.sin((x - z) * 0.0115) * Math.cos((x + z) * 0.0085) * 5.2;
+    const microRipple = Math.sin(x * 0.026 + z * 0.014) * 0.85;
+    // Signature Glamis Sand Wall Hill-Climb (z ~ -240, x ~ 0): steep climbable golden dune crest you can launch off!
+    const wallDist = Math.hypot((x - 0) * 0.55, z + 245);
+    const sandWall = wallDist < 125 ? Math.pow(Math.cos((wallDist / 125) * Math.PI * 0.5), 1.6) * 26.0 : 0;
+    const dunes = (macroWave + ridge1 + ridge2 + microRipple) * flatBlend + sandWall;
+    const rim = distC > 1210 ? Math.pow((distC - 1210) / 140, 2) * 64 : 0;
     return dunes + rim;
+  }
+
+  function makeGlamisSandTextures() {
+    // 512x512 Golden-Ochre Wind-Rippled Sand + Criss-Crossing Knobby Tire Tracks (Albedo + Normal Map)
+    const size = 512;
+    const cAlb = document.createElement('canvas'); cAlb.width = size; cAlb.height = size;
+    const ctx = cAlb.getContext('2d');
+    const img = ctx.createImageData(size, size);
+    const cNrm = document.createElement('canvas'); cNrm.width = size; cNrm.height = size;
+    const nCtx = cNrm.getContext('2d');
+    const nImg = nCtx.createImageData(size, size);
+    const H = new Float32Array(size * size);
+
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const u = x / size, v = y / size;
+        // Seamless wind-carved sand ripples
+        const rip = Math.sin(v * Math.PI * 2 * 14 + Math.sin(u * Math.PI * 2 * 2) * 1.4) * 0.45
+                  + Math.sin((v * 28 + u * 4) * Math.PI * 2) * 0.16;
+        // Criss-crossing knobby buggy tire ruts
+        const rut1 = Math.exp(-Math.pow((Math.sin((u + 0.18 * Math.sin(v * Math.PI * 2)) * Math.PI * 2) - 0.32) * 7.5, 2));
+        const rut2 = Math.exp(-Math.pow((Math.sin((u + 0.18 * Math.sin(v * Math.PI * 2)) * Math.PI * 2) + 0.32) * 7.5, 2));
+        const knobs = (rut1 + rut2) * (0.45 + 0.55 * Math.sin(v * Math.PI * 2 * 44));
+        const grain = ((Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1);
+        const hVal = rip * 0.55 - knobs * 0.72 + grain * 0.12;
+        H[y * size + x] = hVal;
+
+        const shade = 0.90 + rip * 0.08 - (rut1 + rut2) * 0.10 + grain * 0.04;
+        const idx = (y * size + x) * 4;
+        img.data[idx + 0] = Math.max(0, Math.min(255, Math.round(226 * shade)));
+        img.data[idx + 1] = Math.max(0, Math.min(255, Math.round(184 * shade)));
+        img.data[idx + 2] = Math.max(0, Math.min(255, Math.round(128 * shade)));
+        img.data[idx + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const xm = (x - 1 + size) % size, xp = (x + 1) % size;
+        const ym = (y - 1 + size) % size, yp = (y + 1) % size;
+        const dx = (H[y * size + xp] - H[y * size + xm]) * 2.2;
+        const dy = (H[yp * size + x] - H[ym * size + x]) * 2.2;
+        const len = Math.hypot(dx, dy, 1.0);
+        const idx = (y * size + x) * 4;
+        nImg.data[idx + 0] = Math.round(((-dx / len) * 0.5 + 0.5) * 255);
+        nImg.data[idx + 1] = Math.round(((-dy / len) * 0.5 + 0.5) * 255);
+        nImg.data[idx + 2] = Math.round(((1.0 / len) * 0.5 + 0.5) * 255);
+        nImg.data[idx + 3] = 255;
+      }
+    }
+    nCtx.putImageData(nImg, 0, 0);
+
+    const albTex = new THREE.CanvasTexture(cAlb);
+    albTex.colorSpace = THREE.SRGBColorSpace;
+    albTex.wrapS = albTex.wrapT = THREE.RepeatWrapping;
+    albTex.repeat.set(110, 110);
+    albTex.anisotropy = 8;
+
+    const nrmTex = new THREE.CanvasTexture(cNrm);
+    nrmTex.wrapS = nrmTex.wrapT = THREE.RepeatWrapping;
+    nrmTex.repeat.set(110, 110);
+    nrmTex.anisotropy = 8;
+    return { albTex, nrmTex };
+  }
+
+  function makeScrubBushTex() {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, 256, 256);
+    // Woody branching creosote / desert sagebrush twigs + olive-sage foliage clusters
+    ctx.strokeStyle = '#5a4a36';
+    for (let i = 0; i < 26; i++) {
+      const ang = -Math.PI * 0.5 + (i / 25 - 0.5) * 2.2;
+      const len = 75 + (i * 37 % 85);
+      ctx.lineWidth = 2 + (i % 3);
+      ctx.beginPath();
+      ctx.moveTo(128, 242);
+      ctx.quadraticCurveTo(128 + Math.cos(ang) * len * 0.5, 242 + Math.sin(ang) * len * 0.45, 128 + Math.cos(ang) * len, 242 + Math.sin(ang) * len);
+      ctx.stroke();
+    }
+    const greens = ['#4e5d34', '#637142', '#3f4c2a', '#747c4c', '#586238'];
+    for (let i = 0; i < 160; i++) {
+      const a = -Math.PI * 0.5 + ((i * 73 % 100) / 100 - 0.5) * 2.35;
+      const r = 32 + (i * 41 % 115);
+      const px = 128 + Math.cos(a) * r;
+      const py = 236 + Math.sin(a) * r * 0.92;
+      ctx.fillStyle = greens[i % greens.length];
+      ctx.beginPath();
+      ctx.ellipse(px, py, 9 + (i % 8), 5 + (i % 5), a, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
   }
 
   function buildOpenWorldWasteland() {
     if (owBuilt) return;
     owBuilt = true;
-    // Massive 3.2km x 3.2km Photorealistic Desert Dune Arena with Real PBR Sand/Rock Normal Relief!
-    const desertTexOW = terrainDesertTex.clone();
-    desertTexOW.needsUpdate = true;
-    desertTexOW.wrapS = desertTexOW.wrapT = THREE.RepeatWrapping;
-    desertTexOW.repeat.set(96, 96);
+    // v10.7 Massive 3.2km x 3.2km Glamis / Buttercup Golden Sand Dunes with Real DSLR Wind-Rippled Sand & Tire-Track PBR!
+    const tLoader = new THREE.TextureLoader();
+    const glamisSandTex = tLoader.load('assets/textures/tex_glamis_real_sand_albedo.jpg');
+    glamisSandTex.colorSpace = THREE.SRGBColorSpace;
+    glamisSandTex.wrapS = glamisSandTex.wrapT = THREE.RepeatWrapping;
+    glamisSandTex.repeat.set(92, 92);
+    glamisSandTex.anisotropy = 8;
+    const glamisSandNrm = tLoader.load('assets/textures/tex_glamis_real_sand_normal.jpg');
+    glamisSandNrm.wrapS = glamisSandNrm.wrapT = THREE.RepeatWrapping;
+    glamisSandNrm.repeat.set(92, 92);
+    glamisSandNrm.anisotropy = 8;
 
-    const gGeo = new THREE.PlaneGeometry(3200, 3200, 128, 128);
+    const gGeo = new THREE.PlaneGeometry(3200, 3200, 180, 180);
     gGeo.rotateX(-Math.PI / 2);
     const gPos = gGeo.attributes.position;
     for (let i = 0; i < gPos.count; i++) {
@@ -2038,26 +2142,81 @@
     }
     gGeo.computeVertexNormals();
     const gMat = new THREE.MeshStandardMaterial({
-      map: desertTexOW, normalMap: concreteRuinNrm, normalScale: new THREE.Vector2(0.32, 0.32),
-      color: 0xe6be94, roughness: 0.93, metalness: 0.02
+      map: glamisSandTex, normalMap: glamisSandNrm, normalScale: new THREE.Vector2(1.15, 1.15),
+      color: 0xf6dfba, roughness: 0.90, metalness: 0.02
     });
     const terrainMesh = new THREE.Mesh(gGeo, gMat);
     terrainMesh.frustumCulled = false;
     openWorldGroup.add(terrainMesh);
 
-    // Cracked Abandoned Desert Highway Ring Road (Real PBR Volcanic Asphalt + Normal Map!)
-    const hwMat = new THREE.MeshStandardMaterial({
-      map: crackedAsphaltTex, normalMap: crackedAsphaltNrm, normalScale: new THREE.Vector2(0.45, 0.45),
-      color: 0x9c8672, roughness: 0.78, metalness: 0.08
+    // Carved Sandy Desert Trail Loop with Deep Knobby Tire Ruts (Glamis POV Trail!)
+    const trailTex = glamisSandTex.clone();
+    trailTex.needsUpdate = true;
+    trailTex.repeat.set(36, 4);
+    const trailMat = new THREE.MeshStandardMaterial({
+      map: trailTex, normalMap: glamisSandNrm, normalScale: new THREE.Vector2(1.15, 1.15),
+      color: 0xd9b382, roughness: 0.94, metalness: 0.01
     });
-    const ringGeo = new THREE.RingGeometry(128, 146, 72, 1);
+    const ringGeo = new THREE.RingGeometry(126, 148, 96, 1);
     ringGeo.rotateX(-Math.PI / 2);
     const rPos = ringGeo.attributes.position;
     for (let i = 0; i < rPos.count; i++) {
-      rPos.setY(i, getDesertHeight(rPos.getX(i), rPos.getZ(i)) + 0.16);
+      rPos.setY(i, getDesertHeight(rPos.getX(i), rPos.getZ(i)) + 0.14);
     }
     ringGeo.computeVertexNormals();
-    openWorldGroup.add(new THREE.Mesh(ringGeo, hwMat));
+    openWorldGroup.add(new THREE.Mesh(ringGeo, trailMat));
+
+    // v10.7 180+ Real Photographic Desert Creosote & Sagebrush Cutout Scrub Bushes (3-card star)!
+    const realScrubTex = tLoader.load('assets/textures/prop_glamis_scrub_real.png');
+    realScrubTex.colorSpace = THREE.SRGBColorSpace;
+    const scrubMat = new THREE.MeshStandardMaterial({
+      map: realScrubTex, transparent: true, alphaTest: 0.28, side: THREE.DoubleSide, roughness: 0.92, metalness: 0.0
+    });
+    for (let b = 0; b < 184; b++) {
+      const alongTrail = b < 104;
+      const ang = alongTrail ? ((b / 104) * Math.PI * 2 + (b % 3) * 0.04) : ((b * 2.39996) % (Math.PI * 2));
+      const rad = alongTrail
+        ? ((b % 2 === 0 ? 118 : 155) + (b % 5) * 4.5)
+        : (185 + ((b * 53) % 520));
+      const bx = Math.cos(ang) * rad, bz = Math.sin(ang) * rad;
+      const by = getDesertHeight(bx, bz);
+      if (by > 14) continue; // Keep high golden dune peaks pure sand!
+      const bw = 3.0 + (b % 4) * 0.92;
+      const bh = 2.4 + (b % 3) * 0.78;
+      const bGrp = new THREE.Group();
+      for (let k = 0; k < 3; k++) {
+        const pk = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), scrubMat);
+        pk.rotation.y = (k * Math.PI) / 3;
+        bGrp.add(pk);
+      }
+      bGrp.position.set(bx, by + bh * 0.40, bz);
+      bGrp.rotation.y = b * 0.7;
+      openWorldGroup.add(bGrp);
+    }
+
+    // Glamis Sand-Wall Hill-Climb Orange Safety Mesh Fence + Cheering Dune Ridge Spectators!
+    const fenceMat = new THREE.MeshBasicMaterial({ color: 0xff5a18, transparent: true, opacity: 0.86, side: THREE.DoubleSide });
+    const postMat = new THREE.MeshStandardMaterial({ color: 0x333840, roughness: 0.7, metalness: 0.4 });
+    const fansMatDune = new THREE.MeshBasicMaterial({ map: roadsideFansTex, transparent: true, alphaTest: 0.18, side: THREE.DoubleSide });
+    for (const side of [-1, 1]) {
+      for (let s = 0; s < 14; s++) {
+        const fx = side * (36 + s * 1.4);
+        const fz = -170 - s * 11.5;
+        const fy = getDesertHeight(fx, fz);
+        const panel = new THREE.Mesh(new THREE.PlaneGeometry(11.2, 1.35), fenceMat);
+        panel.position.set(fx, fy + 0.72, fz);
+        panel.rotation.y = Math.PI * 0.5 + side * 0.12;
+        const stake = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.65, 6), postMat);
+        stake.position.set(fx, fy + 0.82, fz);
+        openWorldGroup.add(panel, stake);
+        if (s % 2 === 0) {
+          const spec = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 2.3), fansMatDune);
+          spec.position.set(fx + side * 2.8, fy + 1.15, fz);
+          spec.rotation.y = side > 0 ? -Math.PI * 0.48 : Math.PI * 0.48;
+          openWorldGroup.add(spec);
+        }
+      }
+    }
 
     // Real PBR Canyon Mesas, Ruined Concrete Overpasses & Armored Steel Fortifications!
     const rockMat = new THREE.MeshStandardMaterial({
@@ -2078,7 +2237,7 @@
       const a = (i / 12) * Math.PI * 2;
       const rx = Math.cos(a) * 62, rz = Math.sin(a) * 62;
       const ry = getDesertHeight(rx, rz);
-      const pillar = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.5, 10.5, 8), armoredRustMat);
+      const pillar = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.5, 10.6, 8), armoredRustMat);
       pillar.position.set(rx, ry + 5.0, rz);
       const cap = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.6, 3.2), armoredRustMat);
       cap.position.set(rx, ry + 10.2, rz);
@@ -2184,7 +2343,7 @@
       barrel.rotation.z = Math.PI / 2;
       barrel.position.y = 2.4;
       const cab = new THREE.Mesh(new THREE.BoxGeometry(4.4, 3.8, 4.2), armoredRustMat);
-      cab.position.set(10.5, 2.1, 0);
+      cab.position.set(10.6, 2.1, 0);
       tank.add(barrel, cab);
       openWorldGroup.add(tank);
       owObstacles.push({ x: tx, z: tz, r: 7.2 });
@@ -2430,7 +2589,7 @@
     const cyanGlow = new THREE.MeshBasicMaterial({ color: 0x38e8ff });
     const wakeMat = new THREE.MeshBasicMaterial({ color: 0x88cfff, transparent: true, opacity: 0.28, depthWrite: false });
     if (kind === 'container') {
-      const lower = new THREE.Mesh(new THREE.BoxGeometry(10.5, 2.6, 48), hullRed);
+      const lower = new THREE.Mesh(new THREE.BoxGeometry(10.6, 2.6, 48), hullRed);
       lower.position.y = 0.8;
       const upper = new THREE.Mesh(new THREE.BoxGeometry(11.2, 4.4, 50), hullDark);
       upper.position.y = 4.0;
@@ -2682,7 +2841,7 @@
       seg.add(beam, sign);
     }
 
-    // v10.5 Tactful Motorsport Trackside Sponsor Board (grounded steel truss + subtle floodlight)
+    // v10.6 Tactful Motorsport Trackside Sponsor Board (grounded steel truss + subtle floodlight)
     function addTracksideSponsorBoard(seg, side, distOut, idx, trussMat) {
       const item = trackSponsorDeck[idx % trackSponsorDeck.length];
       const boardGrp = new THREE.Group();
@@ -2775,7 +2934,7 @@
 
           if (i % 3 === 0) {
             const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.36, 21, 6), steelMat);
-            mast.position.set(side * (HALF_ROAD + 16), 10.5, 0); seg.add(mast);
+            mast.position.set(side * (HALF_ROAD + 16), 10.6, 0); seg.add(mast);
             const bank = new THREE.Mesh(new THREE.BoxGeometry(1.0, 2.8, 6.2), new THREE.MeshBasicMaterial({ color: 0xfff8e8 }));
             bank.position.set(side * (HALF_ROAD + 15.2), 20.5, 0); bank.rotation.z = side * 0.35; seg.add(bank);
           }
@@ -2798,7 +2957,7 @@
           }
           // Rusted spiked steel scrap barricades along shoulder
           if (i % 2 === 0) {
-            const wall = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.2, 10.5), rustMat);
+            const wall = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.2, 10.6), rustMat);
             wall.position.set(side * (HALF_ROAD + 3.2), 1.1, 0);
             wall.rotation.z = side * 0.12;
             seg.add(wall);
@@ -2848,7 +3007,7 @@
           const h = 36 + ((i * 17) % 34);
           const w = 15 + (i % 3) * 3.0;
           const bld = new THREE.Mesh(new THREE.BoxGeometry(w, h, SEG_LEN - 3.5), skyscraperMat);
-          bld.position.set(-(HALF_ROAD + 10.5 + w * 0.5), h * 0.5, 0);
+          bld.position.set(-(HALF_ROAD + 10.6 + w * 0.5), h * 0.5, 0);
           seg.add(bld);
           const accent = course.neonColors[i % course.neonColors.length];
           const neonFin = new THREE.Mesh(new THREE.BoxGeometry(0.4, h * 0.62, 0.5), new THREE.MeshBasicMaterial({ color: accent }));
@@ -3637,7 +3796,7 @@
     }
   }
   btnTilt.addEventListener('click', toggleTiltSteering);
-  // v10.5: Start with Tilt Steering ON by default
+  // v10.6: Start with Tilt Steering ON by default
   if (state.tiltOn) {
     window.addEventListener('deviceorientation', handleDeviceOrientation, true);
     if (btnTilt) btnTilt.classList.add('active');
@@ -3653,7 +3812,7 @@
   }
   if (btnAuto) btnAuto.classList.toggle('active', state.autoGas);
 
-  // v10.5: Pause Button + Keyboard P / Escape + Pause Overlay
+  // v10.6: Pause Button + Keyboard P / Escape + Pause Overlay
   const btnPause = document.getElementById('btn-pause');
   const pauseOverlay = document.getElementById('pause-overlay');
   const btnResumeRace = document.getElementById('btn-resume-race');
@@ -4002,7 +4161,7 @@
         for (let ri = 0; ri < owRamps.length; ri++) {
           const rm = owRamps[ri];
           if (Math.hypot(state.owX - rm.x, state.owZ - rm.z) < rm.r && state.speed > 26 && state.owY <= groundY + 0.6) {
-            state.owVy = Math.min(22, 10.5 + state.speed * 0.14);
+            state.owVy = Math.min(22, 10.6 + state.speed * 0.14);
             showToast('WASTELAND JUMP — BIG AIR!');
           }
         }
@@ -4131,7 +4290,7 @@
         fl.material.opacity = state.boosting ? (0.7 + Math.random() * 0.3) : 0.0;
         fl.scale.set(1, 0.8 + Math.random() * 0.7, 1);
       });
-      if (playerCar.userData.brakeLight) playerCar.userData.brakeLight.intensity = state.keys.down ? 10.5 : 4.2;
+      if (playerCar.userData.brakeLight) playerCar.userData.brakeLight.intensity = state.keys.down ? 10.6 : 4.2;
 
       if (state.speed > 18 && state.owY <= pGroundY + 0.35 && Math.random() < 0.55) {
         spawnVfx('smoke', state.owX - fwdX * 2.8, state.owY + 0.4, state.owZ - fwdZ * 2.8, (Math.random() - 0.5) * 2.2, 1.4, (Math.random() - 0.5) * 2.2, 1.5, 0.55, 0.34);
@@ -4333,7 +4492,7 @@
       fl.material.opacity = state.boosting ? (0.68 + Math.random() * 0.32) : 0.0;
       fl.scale.set(1, 0.8 + Math.random() * 0.7, 1);
     });
-    if (playerCar.userData.brakeLight) playerCar.userData.brakeLight.intensity = state.keys.down ? 10.5 : 4.2;
+    if (playerCar.userData.brakeLight) playerCar.userData.brakeLight.intensity = state.keys.down ? 10.6 : 4.2;
 
     // Tire Smoke on Drift / Hard Braking / Spin-Out!
     if (state.drifting || Math.abs(state.spinVel) > 1.2) {
@@ -4423,7 +4582,7 @@
               rv.spinVel = -pushDir * (8.5 + relSpeed * 0.12);
               rv.laneX = Math.max(-LANE_MAX, Math.min(LANE_MAX, rv.laneX - pushDir * 2.8));
               rv.burnTimer = 3.5;
-              state.spinVel = pushDir * Math.min(10.5, 5.2 + relSpeed * 0.14);
+              state.spinVel = pushDir * Math.min(10.6, 5.2 + relSpeed * 0.14);
               state.playerX = Math.max(-LANE_MAX, Math.min(LANE_MAX, state.playerX + pushDir * 1.9));
               state.speed = Math.max(22, state.speed * 0.62);
               state.damageSmokeTimer = 3.6;
