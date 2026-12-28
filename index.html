@@ -158,7 +158,13 @@
     }
     .telemetry-strip strong { color: #fff; font-variant-numeric: tabular-nums; }
 
-    /* Right Side: Death-Race Weapons + Gas/Brake/NOS Pedals */
+    /* Left Side: Death-Race Weapons (Gun + Missile) stacked cleanly above Steering Wheel */
+    .left-controls {
+      display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
+      pointer-events: none;
+    }
+
+    /* Right Side: Gas/Brake/NOS Pedals */
     .right-controls {
       display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
       pointer-events: none;
@@ -311,9 +317,15 @@
 
   <!-- Bottom HUD: Interactive Steering Wheel + Gauges + Weapons/Pedals -->
   <footer class="hud-bottom">
-    <div id="wheel-pad" title="Drag left/right to steer">
-      <img id="touch-wheel-img" src="./assets/steering_wheel_ui.png" alt="Steering Wheel" draggable="false" />
-      <span class="wheel-hint">DRAG WHEEL</span>
+    <div class="left-controls">
+      <div class="weapon-pad" id="weapon-pad">
+        <button class="t-btn gun" id="t-gun">GUN<span class="sub">MINIGUN</span></button>
+        <button class="t-btn missile" id="t-missile">MSL<span class="sub" id="hud-missiles">4 RDY</span></button>
+      </div>
+      <div id="wheel-pad" title="Drag left/right to steer">
+        <img id="touch-wheel-img" src="./assets/steering_wheel_ui.png" alt="Steering Wheel" draggable="false" />
+        <span class="wheel-hint">DRAG WHEEL</span>
+      </div>
     </div>
 
     <div class="gauge-cluster-wrap">
@@ -326,10 +338,6 @@
     </div>
 
     <div class="right-controls">
-      <div class="weapon-pad" id="weapon-pad">
-        <button class="t-btn gun" id="t-gun">GUN<span class="sub">MINIGUN</span></button>
-        <button class="t-btn missile" id="t-missile">MSL<span class="sub" id="hud-missiles">4 RDY</span></button>
-      </div>
       <div class="pedal-pad">
         <button class="t-btn brake" id="t-brake">BRK<span class="sub">DRIFT</span></button>
         <button class="t-btn nitro" id="t-nitro">NOS<span class="sub">BOOST</span></button>
@@ -366,7 +374,7 @@
         </div>
         <div class="track-card death-card" data-course="3">
           <div class="track-name">4. FURY WASTELAND (OPEN WORLD)</div>
-          <div class="track-desc">Massive 3.2km desert dune battle arena, 5 armored war-rigs, ramps &amp; missiles!</div>
+          <div class="track-desc">Massive 4.8km open Glamis desert dune arena, 5 armored war-rigs, ramps &amp; missiles!</div>
         </div>
       </div>
       <button id="btn-play" class="play-btn">START 3-LAP RACE</button>
@@ -382,7 +390,7 @@
     }
   </script>
 
-  <!-- v10.7 Pause Overlay -->
+  <!-- v10.8 Pause Overlay -->
   <div id="pause-overlay" style="display:none;position:fixed;inset:0;z-index:85;background:rgba(6,10,18,0.78);backdrop-filter:blur(8px);align-items:center;justify-content:center;font-family:system-ui,-apple-system,sans-serif;">
     <div style="background:rgba(14,20,34,0.95);border:1px solid rgba(255,180,70,0.35);border-radius:18px;padding:28px 34px;min-width:290px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,0.65);color:#fff;">
       <div style="font-size:11px;letter-spacing:2.4px;color:#ffb84d;font-weight:700;margin-bottom:6px;">APEX VELOCITY • MOONSKAI LABS</div>

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'apex-velocity-v10-7-glamis-photoreal-dunes';
+const CACHE_NAME = 'apex-velocity-v10-9-glamis-open-dunes-gloss';
 const ASSETS = [
   './',
   './index.html',

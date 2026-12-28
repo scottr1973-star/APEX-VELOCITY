@@ -953,7 +953,15 @@
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2);
     return t;
   }
-  const canyonRockTex = makeCanyonRockTex();
+  const canyonRockTex = texLoader.load('./assets/textures/tex_desert_sandstone_cliff_albedo.jpg');
+  canyonRockTex.colorSpace = THREE.SRGBColorSpace;
+  canyonRockTex.wrapS = canyonRockTex.wrapT = THREE.RepeatWrapping;
+  canyonRockTex.repeat.set(3, 2);
+  canyonRockTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const canyonRockNrm = texLoader.load('./assets/textures/tex_desert_sandstone_cliff_normal.jpg');
+  canyonRockNrm.wrapS = canyonRockNrm.wrapT = THREE.RepeatWrapping;
+  canyonRockNrm.repeat.set(3, 2);
+  canyonRockNrm.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 
   function makePineTex() {
     const c = document.createElement('canvas'); c.width = 256; c.height = 384;
@@ -1186,8 +1194,14 @@
       setH(fPos, -HALF_ROAD * 0.96, HALF_ROAD * 0.96, 0.03);
       setH(cLPos, -HALF_ROAD - 1.35, -HALF_ROAD + 0.05, 0.06);
       setH(cRPos, HALF_ROAD - 0.05, HALF_ROAD + 1.35, 0.06);
-      setH(sLPos, -HALF_ROAD - 160, -HALF_ROAD - 1.25, -0.15);
+      setH(sLPos, -HALF_ROAD - 220, -HALF_ROAD - 1.25, -0.15);
       setH(sRPos, HALF_ROAD + 1.25, HALF_ROAD + 160, -0.15);
+      if (typeof tokyoOceanMesh !== 'undefined' && tokyoOceanMesh.visible) {
+        const oPos = tokyoOceanMesh.geometry.attributes.position;
+        const idx = i * 2;
+        oPos.setXYZ(idx,     tr.x + (HALF_ROAD + 2.6) * cb,   tr.y - 2.4, z);
+        oPos.setXYZ(idx + 1, tr.x + (HALF_ROAD + 640.0) * cb, tr.y - 2.4, z);
+      }
 
       const wallX = HALF_ROAD + 1.45;
       setV(bBL, -wallX, -0.1, 0.72); setV(bBR, wallX, -0.1, 0.72);
@@ -1195,6 +1209,9 @@
     }
 
     [rPos, fPos, cLPos, cRPos, sLPos, sRPos, bBL, bBR, bGL, bGR].forEach((a) => { a.needsUpdate = true; });
+    if (typeof tokyoOceanMesh !== 'undefined' && tokyoOceanMesh.visible) {
+      tokyoOceanMesh.geometry.attributes.position.needsUpdate = true;
+    }
     roadMesh.geometry.computeVertexNormals();
 
     const vScroll = (state.worldDist / 16.0) % 1;
@@ -1573,10 +1590,10 @@
   // Maps a BoxGeometry (tapered into an aerodynamic GT3 / War-Rig silhouette) cleanly onto
   // the 1024x1024 4-quadrant photographic atlas with ZERO solid fascia/roof blocks hiding the skin!
   function makeAtlasCarTierGeo(w, h, len, opts = {}) {
-    // v10.6 Smooth-Curved Sculpted Supercar / Fastback Geometry (16x8x24 subdivisions, zero boxy edges!)
-    const segX = opts.segX ?? 16;
-    const segY = opts.segY ?? 8;
-    const segZ = opts.segZ ?? 24;
+    // v10.8 Ultra-Smooth Sculpted Supercar / Fastback Geometry (20x10x28 subdivisions, zero boxy edges!)
+    const segX = opts.segX ?? 20;
+    const segY = opts.segY ?? 10;
+    const segZ = opts.segZ ?? 28;
     const geo = new THREE.BoxGeometry(w, h, len, segX, segY, segZ);
     const pos = geo.attributes.position;
     const uv = geo.attributes.uv;
@@ -1657,30 +1674,30 @@
         const absX = Math.abs(ax);
         const absZ = Math.abs(az);
 
-        // Smooth rounded nose & tail planform curve (front nose rounds in smoothly, rear tapers cleanly)
-        const noseRound = az < -0.55 ? Math.pow((-az - 0.55) / 0.45, 2.0) : 0.0;
-        const tailRound = az >  0.65 ? Math.pow((az - 0.65) / 0.35, 2.0) : 0.0;
-        const fenderFlare = 1.0 + 0.045 * Math.sin(az * Math.PI * 2.0) * (1.0 - ay * 0.5);
-        const tumblehome = 1.0 - (1.0 - topTaperX) * Math.pow(ay, 1.6);
-        x *= tumblehome * fenderFlare * (1.0 - 0.16 * noseRound - 0.09 * tailRound);
+        // v10.8 Extra-rounded supercar nose, sculpted fender haunches & barrel-curved side doors (pops when sideways!)
+        const noseRound = az < -0.48 ? Math.pow((-az - 0.48) / 0.52, 1.9) : 0.0;
+        const tailRound = az >  0.60 ? Math.pow((az - 0.60) / 0.40, 1.9) : 0.0;
+        const fenderFlare = 1.0 + 0.062 * Math.sin(az * Math.PI * 2.0) * (1.0 - ay * 0.42);
+        const sideBarrel  = 1.0 + 0.048 * Math.sin(ay * Math.PI); // Smooth automotive door curvature for rich side-angle specular highlights!
+        const tumblehome  = 1.0 - (1.0 - topTaperX) * Math.pow(ay, 1.45);
+        x *= tumblehome * fenderFlare * sideBarrel * (1.0 - 0.21 * noseRound - 0.12 * tailRound);
 
-        // Soft front bumper curvature (center of nose protrudes forward, corners wrap smoothly back!)
-        if (az < -0.5) {
-          z += 0.24 * Math.pow(absX, 2.2) * ((-az - 0.5) / 0.5);
+        // Smooth aerodynamic front bumper nose wraparound
+        if (az < -0.45) {
+          z += 0.30 * Math.pow(absX, 2.0) * ((-az - 0.45) / 0.55);
         }
-        // Soft rear bumper wraparound
-        if (az > 0.6) {
-          z -= 0.14 * Math.pow(absX, 2.2) * ((az - 0.6) / 0.4);
+        // Smooth rear bumper wraparound
+        if (az > 0.55) {
+          z -= 0.18 * Math.pow(absX, 2.0) * ((az - 0.55) / 0.45);
         }
 
-        // Smooth upper-shoulder bevel + aerodynamic hood slope downward toward nose!
-        const shoulderBevel = Math.max(0, (absX - 0.72) / 0.28);
-        const edgeBevelZ = Math.max(0, (absZ - 0.80) / 0.20);
-        const hoodSlope = az < 0 ? noseDrop * Math.pow(Math.max(0, -az), 1.35) * ay : 0.0;
-        const hoodCrown = 0.055 * Math.cos(ax * Math.PI * 0.5) * ay;
-        const topRoundDrop = (0.11 * shoulderBevel * shoulderBevel + 0.09 * edgeBevelZ * edgeBevelZ) * Math.pow(ay, 1.4);
-        // Subtle lower rocker tuck-in at the very bottom
-        const rockerTuck = (1.0 - ay) * (1.0 - ay) * 0.06 * absX;
+        // Smooth rounded upper-shoulder roll + aerodynamic hood drop toward nose!
+        const shoulderBevel = Math.max(0, (absX - 0.64) / 0.36);
+        const edgeBevelZ = Math.max(0, (absZ - 0.74) / 0.26);
+        const hoodSlope = az < 0 ? noseDrop * Math.pow(Math.max(0, -az), 1.30) * ay : 0.0;
+        const hoodCrown = 0.072 * Math.cos(ax * Math.PI * 0.5) * ay;
+        const topRoundDrop = (0.145 * shoulderBevel * shoulderBevel + 0.115 * edgeBevelZ * edgeBevelZ) * Math.pow(ay, 1.3);
+        const rockerTuck = (1.0 - ay) * (1.0 - ay) * 0.085 * absX;
         x *= (1.0 - rockerTuck);
         y = y + hoodCrown - hoodSlope - topRoundDrop;
       }
@@ -1719,10 +1736,10 @@
       ? furySkinTexList[0]
       : furySkinTexList[1 + (rivalIdx % (furySkinTexList.length - 1))];
 
-    // v10.6 True-Match Photographic Clearcoat PBR Material (high-gloss showroom sheen for GT3, matte steel for Fury)
+    // v10.8 High-Gloss Showroom Clearcoat PBR Material (deep metallic sheen & crisp side-angle specular pop!)
     const bodyPaintMat = new THREE.MeshPhysicalMaterial({
-      map: raceLiveryTex, color: 0xffffff, metalness: 0.18, roughness: 0.22,
-      clearcoat: 0.92, clearcoatRoughness: 0.06, envMapIntensity: 1.15
+      map: raceLiveryTex, color: 0xffffff, metalness: 0.34, roughness: 0.14,
+      clearcoat: 1.0, clearcoatRoughness: 0.03, reflectivity: 1.0, envMapIntensity: 1.95
     });
     const accentTrimMat = new THREE.MeshStandardMaterial({
       color: prof.accent, metalness: 0.72, roughness: 0.24
@@ -1998,7 +2015,7 @@
   const sceneryGroup = new THREE.Group();
   scene.add(sceneryGroup);
 
-  const OW_RADIUS = 1350;
+  const OW_RADIUS = 2100;
   const openWorldGroup = new THREE.Group();
   openWorldGroup.visible = false;
   scene.add(openWorldGroup);
@@ -2010,16 +2027,22 @@
   function getDesertHeight(x, z) {
     const distC = Math.hypot(x, z);
     const flatBlend = Math.min(1, Math.max(0, (distC - 58) / 95));
-    // v10.6 Glamis / Buttercup Sweeping Golden Sand Dunes + Wind-Carved Razorback Crests + Climbable Sand Wall!
-    const macroWave = Math.sin(x * 0.0038 + 0.4) * Math.cos(z * 0.0042 - 0.3) * 18.5;
-    const ridge1 = (1.0 - Math.abs(Math.sin(x * 0.0068 + z * 0.0046))) * 11.8 - 4.8;
-    const ridge2 = Math.sin((x - z) * 0.0115) * Math.cos((x + z) * 0.0085) * 5.2;
-    const microRipple = Math.sin(x * 0.026 + z * 0.014) * 0.85;
-    // Signature Glamis Sand Wall Hill-Climb (z ~ -240, x ~ 0): steep climbable golden dune crest you can launch off!
-    const wallDist = Math.hypot((x - 0) * 0.55, z + 245);
-    const sandWall = wallDist < 125 ? Math.pow(Math.cos((wallDist / 125) * Math.PI * 0.5), 1.6) * 26.0 : 0;
-    const dunes = (macroWave + ridge1 + ridge2 + microRipple) * flatBlend + sandWall;
-    const rim = distC > 1210 ? Math.pow((distC - 1210) / 140, 2) * 64 : 0;
+    // v10.8 Massive 4.8km Glamis / Buttercup Open Dunes: Sweeping Climbable Bowls, Multi-Hill Crests & Natural Jump Ridges!
+    const macroWave = Math.sin(x * 0.0032 + 0.4) * Math.cos(z * 0.0035 - 0.3) * 24.0;
+    const ridge1 = (1.0 - Math.abs(Math.sin(x * 0.0058 + z * 0.0042))) * 14.5 - 5.5;
+    const ridge2 = Math.sin((x - z) * 0.0105) * Math.cos((x + z) * 0.0078) * 6.4;
+    const microRipple = Math.sin(x * 0.024 + z * 0.015) * 0.95;
+    // 4 Signature Climbable Glamis Sand Hills & Bowls you can race right up and launch off!
+    const hill1D = Math.hypot((x - 0) * 0.55, z + 245);
+    const hill1  = hill1D < 135 ? Math.pow(Math.cos((hill1D / 135) * Math.PI * 0.5), 1.55) * 28.0 : 0;
+    const hill2D = Math.hypot((x - 520) * 0.60, (z + 420) * 0.72);
+    const hill2  = hill2D < 220 ? Math.pow(Math.cos((hill2D / 220) * Math.PI * 0.5), 1.5) * 34.0 : 0;
+    const hill3D = Math.hypot((x + 620) * 0.65, (z - 360) * 0.65);
+    const hill3  = hill3D < 240 ? Math.pow(Math.cos((hill3D / 240) * Math.PI * 0.5), 1.5) * 36.0 : 0;
+    const hill4D = Math.hypot((x + 340) * 0.58, (z + 780) * 0.62);
+    const hill4  = hill4D < 260 ? Math.pow(Math.cos((hill4D / 260) * Math.PI * 0.5), 1.5) * 38.0 : 0;
+    const dunes = (macroWave + ridge1 + ridge2 + microRipple) * flatBlend + hill1 + hill2 + hill3 + hill4;
+    const rim = distC > 1940 ? Math.pow((distC - 1940) / 180, 2) * 72 : 0;
     return dunes + rim;
   }
 
@@ -2126,14 +2149,14 @@
     const glamisSandTex = tLoader.load('assets/textures/tex_glamis_real_sand_albedo.jpg');
     glamisSandTex.colorSpace = THREE.SRGBColorSpace;
     glamisSandTex.wrapS = glamisSandTex.wrapT = THREE.RepeatWrapping;
-    glamisSandTex.repeat.set(92, 92);
+    glamisSandTex.repeat.set(136, 136);
     glamisSandTex.anisotropy = 8;
     const glamisSandNrm = tLoader.load('assets/textures/tex_glamis_real_sand_normal.jpg');
     glamisSandNrm.wrapS = glamisSandNrm.wrapT = THREE.RepeatWrapping;
-    glamisSandNrm.repeat.set(92, 92);
+    glamisSandNrm.repeat.set(136, 136);
     glamisSandNrm.anisotropy = 8;
 
-    const gGeo = new THREE.PlaneGeometry(3200, 3200, 180, 180);
+    const gGeo = new THREE.PlaneGeometry(4800, 4800, 220, 220);
     gGeo.rotateX(-Math.PI / 2);
     const gPos = gGeo.attributes.position;
     for (let i = 0; i < gPos.count; i++) {
@@ -2194,6 +2217,70 @@
       openWorldGroup.add(bGrp);
     }
 
+    // v10.8 140+ Photographic Desert Yucca & Golden Bunchgrass Vegetation Clusters Across Open Dunes!
+    const yuccaTex = tLoader.load('assets/textures/prop_desert_yucca_brush.png');
+    yuccaTex.colorSpace = THREE.SRGBColorSpace;
+    const yuccaMat = new THREE.MeshStandardMaterial({
+      map: yuccaTex, transparent: true, alphaTest: 0.28, side: THREE.DoubleSide, roughness: 0.90, metalness: 0.0
+    });
+    for (let yIdx = 0; yIdx < 144; yIdx++) {
+      const ang = (yIdx * 2.39996 + 0.8) % (Math.PI * 2);
+      const rad = 110 + ((yIdx * 97) % 1620);
+      const yx = Math.cos(ang) * rad, yz = Math.sin(ang) * rad;
+      const yy = getDesertHeight(yx, yz);
+      if (yy > 22) continue;
+      const yw = 2.6 + (yIdx % 4) * 0.78;
+      const yh = 2.2 + (yIdx % 3) * 0.65;
+      const yGrp = new THREE.Group();
+      for (let k = 0; k < 3; k++) {
+        const pk = new THREE.Mesh(new THREE.PlaneGeometry(yw, yh), yuccaMat);
+        pk.rotation.y = (k * Math.PI) / 3;
+        yGrp.add(pk);
+      }
+      yGrp.position.set(yx, yy + yh * 0.40, yz);
+      yGrp.rotation.y = yIdx * 1.3;
+      openWorldGroup.add(yGrp);
+    }
+
+    // v10.8 140+ Realistic Small Desert Sandstone Rocks & Outcrops (DSLR PBR, non-blocking low-profile detail!)
+    const smallRockMat = new THREE.MeshStandardMaterial({
+      map: canyonRockTex, normalMap: canyonRockNrm, normalScale: new THREE.Vector2(1.2, 1.2),
+      color: 0xdec8b0, roughness: 0.92, metalness: 0.03
+    });
+    const smallRockGeo = new THREE.DodecahedronGeometry(1, 1);
+    for (let rk = 0; rk < 148; rk++) {
+      const ang = (rk * 1.918 + 0.3) % (Math.PI * 2);
+      const rad = 95 + ((rk * 113) % 1680);
+      const rx = Math.cos(ang) * rad, rz = Math.sin(ang) * rad;
+      const ry = getDesertHeight(rx, rz);
+      const rm = new THREE.Mesh(smallRockGeo, smallRockMat);
+      const sx = 0.9 + (rk % 5) * 0.48;
+      const sy = 0.45 + (rk % 3) * 0.28;
+      const sz = 0.85 + ((rk + 2) % 4) * 0.45;
+      rm.scale.set(sx, sy, sz);
+      rm.position.set(rx, ry + sy * 0.25, rz);
+      rm.rotation.set((rk % 7) * 0.14, rk * 0.9, (rk % 5) * 0.12);
+      openWorldGroup.add(rm);
+    }
+
+    // v10.8 18 Natural Sandy Dune Kicker Ramps Across the Expanded 4.8km Open Dunes for Big Glamis Air!
+    const sandRampMat = new THREE.MeshStandardMaterial({
+      map: glamisSandTex, normalMap: glamisSandNrm, normalScale: new THREE.Vector2(1.0, 1.0),
+      color: 0xedd0a1, roughness: 0.92, metalness: 0.01
+    });
+    for (let jr = 0; jr < 18; jr++) {
+      const ang = (jr / 18) * Math.PI * 2 + 0.22;
+      const rad = 280 + (jr % 4) * 340;
+      const jx = Math.cos(ang) * rad, jz = Math.sin(ang) * rad;
+      const jy = getDesertHeight(jx, jz);
+      const rampMesh = new THREE.Mesh(new THREE.BoxGeometry(11.5, 2.2, 15.0), sandRampMat);
+      rampMesh.position.set(jx, jy + 0.45, jz);
+      rampMesh.rotation.y = ang + Math.PI * 0.5;
+      rampMesh.rotation.x = -0.22;
+      openWorldGroup.add(rampMesh);
+      owRamps.push({ x: jx, z: jz, rot: ang + Math.PI * 0.5, r: 9.8 });
+    }
+
     // Glamis Sand-Wall Hill-Climb Orange Safety Mesh Fence + Cheering Dune Ridge Spectators!
     const fenceMat = new THREE.MeshBasicMaterial({ color: 0xff5a18, transparent: true, opacity: 0.86, side: THREE.DoubleSide });
     const postMat = new THREE.MeshStandardMaterial({ color: 0x333840, roughness: 0.7, metalness: 0.4 });
@@ -2220,8 +2307,8 @@
 
     // Real PBR Canyon Mesas, Ruined Concrete Overpasses & Armored Steel Fortifications!
     const rockMat = new THREE.MeshStandardMaterial({
-      map: canyonRockTex, normalMap: concreteRuinNrm, normalScale: new THREE.Vector2(0.68, 0.68),
-      color: 0xc8744c, roughness: 0.91, metalness: 0.04
+      map: canyonRockTex, normalMap: canyonRockNrm, normalScale: new THREE.Vector2(1.25, 1.25),
+      color: 0xe6d2be, roughness: 0.90, metalness: 0.04
     });
     const ruinConcreteMat = new THREE.MeshStandardMaterial({
       map: concreteRuinTex, normalMap: concreteRuinNrm, normalScale: new THREE.Vector2(0.55, 0.55),
@@ -2269,8 +2356,8 @@
         ? ((i / 24) * Math.PI * 2 + (i % 3) * 0.05)
         : ((i / 32) * Math.PI * 2 + (i % 5) * 0.14);
       const dist = isRim
-        ? (1160 + (i % 4) * 58)
-        : (isMid ? (460 + (i % 5) * 125) : (185 + (i % 4) * 74));
+        ? (1920 + (i % 4) * 78)
+        : (isMid ? (680 + (i % 5) * 195) : (260 + (i % 4) * 105));
       const mx = Math.cos(a) * dist, mz = Math.sin(a) * dist;
       const my = getDesertHeight(mx, mz);
       const rad = isRim ? (64 + (i % 4) * 24) : (isMid ? (28 + (i % 4) * 11) : (14 + (i % 3) * 6));
@@ -2571,10 +2658,8 @@
       }
     `
   });
-  const tokyoOceanGeo = new THREE.PlaneGeometry(760, 1100, 48, 64);
-  tokyoOceanGeo.rotateX(-Math.PI / 2);
-  const tokyoOceanMesh = new THREE.Mesh(tokyoOceanGeo, tokyoOceanMat);
-  tokyoOceanMesh.position.set(HALF_ROAD + 382, -3.4, -440);
+  tokyoOceanMat.side = THREE.DoubleSide;
+  const tokyoOceanMesh = createRibbonMesh(ROAD_SLICES, tokyoOceanMat);
   tokyoOceanMesh.visible = false;
   tokyoOceanMesh.frustumCulled = false;
   scene.add(tokyoOceanMesh);
@@ -2767,7 +2852,7 @@
     sunLight.intensity = course.sunIntensity;
 
     groundMat.map = (courseIdx === 3) ? terrainDesertTex : terrainAlpineTex;
-    groundMat.color.setHex(courseIdx === 0 ? 0xd8e2c8 : (courseIdx === 1 ? 0xb8c8a8 : (courseIdx === 3 ? 0xe8c4a4 : 0x344258)));
+    groundMat.color.setHex(courseIdx === 0 ? 0xd8e2c8 : (courseIdx === 1 ? 0xb8c8a8 : (courseIdx === 3 ? 0xe8c4a4 : 0x222630)));
     groundMat.emissive.setHex(courseIdx === 3 ? 0x261206 : 0x0b1008);
     groundMat.needsUpdate = true;
     roadMat.map = asphaltRealTex;
@@ -3003,25 +3088,41 @@
           lamp.position.set(xBase - side * 1.65, 9.58, 0); seg.add(lamp);
         });
 
-        if (i % 3 !== 2) {
-          const h = 36 + ((i * 17) % 34);
-          const w = 15 + (i % 3) * 3.0;
-          const bld = new THREE.Mesh(new THREE.BoxGeometry(w, h, SEG_LEN - 3.5), skyscraperMat);
-          bld.position.set(-(HALF_ROAD + 10.6 + w * 0.5), h * 0.5, 0);
-          seg.add(bld);
-          const accent = course.neonColors[i % course.neonColors.length];
-          const neonFin = new THREE.Mesh(new THREE.BoxGeometry(0.4, h * 0.62, 0.5), new THREE.MeshBasicMaterial({ color: accent }));
-          neonFin.position.set(-(HALF_ROAD + 10.2), h * 0.45, -SEG_LEN * 0.32);
-          seg.add(neonFin);
+        // LEFT (-X): Continuous Dense Tokyo City Block & Multi-Row Neon Skyscrapers (ZERO water on left!)
+        const sidewalkL = new THREE.Mesh(new THREE.BoxGeometry(11.5, 0.45, SEG_LEN + 0.5), concreteBleacherMat);
+        sidewalkL.position.set(-(HALF_ROAD + 7.0), 0.12, 0);
+        seg.add(sidewalkL);
+
+        // Front-row glowing Tokyo glass skyscrapers on EVERY segment (no gaps showing horizon water on the left!)
+        const h1 = 30 + ((i * 19) % 42);
+        const w1 = 16 + (i % 3) * 3.5;
+        const bld1 = new THREE.Mesh(new THREE.BoxGeometry(w1, h1, SEG_LEN - 1.4), skyscraperMat);
+        bld1.position.set(-(HALF_ROAD + 11.4 + w1 * 0.5), h1 * 0.5, 0);
+        seg.add(bld1);
+        const accent = course.neonColors[i % course.neonColors.length];
+        const neonFin = new THREE.Mesh(new THREE.BoxGeometry(0.45, h1 * 0.64, 0.55), new THREE.MeshBasicMaterial({ color: accent }));
+        neonFin.position.set(-(HALF_ROAD + 11.0), h1 * 0.46, -SEG_LEN * 0.28);
+        seg.add(neonFin);
+
+        // Second-row towering Tokyo metropolis skyline behind front row (completely seals left city horizon)
+        const h2 = 56 + ((i * 29 + 11) % 52);
+        const w2 = 22 + (i % 4) * 4.0;
+        const bld2 = new THREE.Mesh(new THREE.BoxGeometry(w2, h2, SEG_LEN + 1.2), skyscraperMat);
+        bld2.position.set(-(HALF_ROAD + 34.0 + (i % 2) * 8.0 + w2 * 0.5), h2 * 0.5, (i % 2 === 0 ? 2.5 : -2.5));
+        seg.add(bld2);
+        if (i % 2 === 0) {
+          const roofBand = new THREE.Mesh(new THREE.BoxGeometry(w2 + 0.4, 1.4, SEG_LEN + 1.4), new THREE.MeshBasicMaterial({ color: course.neonColors[(i + 1) % course.neonColors.length] }));
+          roofBand.position.set(bld2.position.x, h2 - 1.8, bld2.position.z);
+          seg.add(roofBand);
         }
 
         if (i % 2 === 0) {
           addGroundedSpectators(seg, -1, HALF_ROAD + 3.1, 0, 9.4, 3.65, Math.PI * 0.24, steelMat, fansMat);
         }
 
-        // Tokyo Bay Living Waterfront (+X): Seawall Piers, Glowing Channel Buoys, Ferries & Container Ships Streaming Past!
-        const seawall = new THREE.Mesh(new THREE.BoxGeometry(6.5, 4.2, SEG_LEN + 0.5), concreteBleacherMat);
-        seawall.position.set(HALF_ROAD + 4.8, -2.0, 0);
+        // RIGHT (+X): 100% Open Tokyo Bay Waterfront — Concrete Seawall, Channel Buoys, Ferries & Container Ships ONLY!
+        const seawall = new THREE.Mesh(new THREE.BoxGeometry(4.6, 4.2, SEG_LEN + 0.5), concreteBleacherMat);
+        seawall.position.set(HALF_ROAD + 3.8, -2.0, 0);
         seg.add(seawall);
         if (i % 3 === 0) {
           addOceanVessel(seg, 'ferry', HALF_ROAD + 36 + (i % 2) * 16, 0);
@@ -3033,7 +3134,7 @@
         }
 
         if (i % 4 === 1) addSupportedGantry(seg, (i % 8 === 1) ? signLabels[i % signLabels.length] : 'APEX VELOCITY', course.neonColors[i % course.neonColors.length], 10.2, 3.1, 10.6, steelMat);
-        if (i % 5 === 2) addTracksideSponsorBoard(seg, 1, HALF_ROAD + 7.2, Math.floor(i / 5) + 2, steelMat);
+        if (i % 5 === 2) addTracksideSponsorBoard(seg, -1, HALF_ROAD + 8.6, Math.floor(i / 5) + 2, steelMat);
       }
 
       // Volumetric Soft Cumulus Cloud Deck overhead on outdoor courses
@@ -3062,7 +3163,7 @@
     hull.scale.set(1.0, 0.72, 2.35);
     const ledStrip = new THREE.Mesh(new THREE.BoxGeometry(6.8, 1.3, 6.2), new THREE.MeshBasicMaterial({ color: 0xff6a2b }));
     skyBlimp.add(hull, ledStrip);
-    skyBlimp.position.set(34, 62, -230);
+    skyBlimp.position.set(courseIdx === 2 ? -48 : 34, 62, -230);
     sceneryGroup.add(skyBlimp);
   }
 
@@ -3180,18 +3281,16 @@
       if (!car || !car.userData || !car.userData.bodyPaintMat) return;
       const ud = car.userData;
       ud.bodyPaintMat.map = isDeath ? ud.deathLiveryTex : ud.raceLiveryTex;
-      ud.bodyPaintMat.clearcoat = isDeath ? 0.14 : 0.92;
-      ud.bodyPaintMat.roughness = isDeath ? 0.56 : 0.22;
-      ud.bodyPaintMat.metalness = isDeath ? 0.32 : 0.18;
       ud.bodyPaintMat.color.setHex(0xffffff);
-      ud.bodyPaintMat.roughness = isDeath ? 0.46 : 0.26;
-      ud.bodyPaintMat.metalness = isDeath ? 0.22 : 0.14;
       ud.bodyPaintMat.normalMap = null;
+      // v10.8 High-Gloss Showroom Clearcoat on track cars + Satin-Gloss Armored Metallic on Fury World war-cars!
+      ud.bodyPaintMat.roughness = isDeath ? 0.26 : 0.14;
+      ud.bodyPaintMat.metalness = isDeath ? 0.42 : 0.34;
       if ('clearcoat' in ud.bodyPaintMat) {
-        ud.bodyPaintMat.clearcoat = isDeath ? 0.18 : 0.72;
-        ud.bodyPaintMat.clearcoatRoughness = isDeath ? 0.30 : 0.04;
+        ud.bodyPaintMat.clearcoat = isDeath ? 0.58 : 1.0;
+        ud.bodyPaintMat.clearcoatRoughness = isDeath ? 0.14 : 0.03;
       }
-      ud.bodyPaintMat.envMapIntensity = isDeath ? 0.65 : 0.85;
+      ud.bodyPaintMat.envMapIntensity = isDeath ? 1.45 : 1.95;
       ud.bodyPaintMat.needsUpdate = true;
       if (ud.accentTrimMat) {
         ud.accentTrimMat.color.setHex(isDeath ? ud.rustColor : ud.baseColor);
@@ -4157,7 +4256,15 @@
           }
         }
 
+        const prevGroundY = state.owY;
         const groundY = getDesertHeight(state.owX, state.owZ);
+        const slopeAheadY = getDesertHeight(state.owX + fwdX * 6.0, state.owZ + fwdZ * 6.0) - groundY;
+        const slopeBehindY = groundY - getDesertHeight(state.owX - fwdX * 6.0, state.owZ - fwdZ * 6.0);
+        // Natural Glamis Dune-Crest Launch: blast up a sand hill and launch cleanly off the peak!
+        if (state.owY <= groundY + 0.5 && state.owVy <= 1.0 && state.speed > 34 && slopeBehindY > 1.05 && slopeAheadY < -0.15) {
+          state.owVy = Math.min(18.5, 6.2 + state.speed * 0.13 + slopeBehindY * 1.4);
+          showToast('DUNE CREST — BIG AIR!');
+        }
         for (let ri = 0; ri < owRamps.length; ri++) {
           const rm = owRamps[ri];
           if (Math.hypot(state.owX - rm.x, state.owZ - rm.z) < rm.r && state.speed > 26 && state.owY <= groundY + 0.6) {
@@ -4165,7 +4272,7 @@
             showToast('WASTELAND JUMP — BIG AIR!');
           }
         }
-        state.owVy -= 28 * dt;
+        state.owVy -= 26 * dt;
         state.owY += state.owVy * dt;
         if (state.owY <= groundY) {
           state.owY = groundY;
