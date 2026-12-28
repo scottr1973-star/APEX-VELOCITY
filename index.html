@@ -274,6 +274,7 @@
     </div>
 
     <div class="top-actions">
+      <button class="hud-btn" id="btn-pause">⏸ PAUSE</button>
       <button class="hud-btn" id="btn-cam">3RD CAM</button>
       <button class="hud-btn" id="btn-fs">FULL</button>
       <button class="hud-btn" id="btn-menu">⚙ MENU</button>
@@ -291,8 +292,8 @@
     </div>
     <div class="drawer-title">Controls &amp; Audio</div>
     <div class="drawer-grid">
-      <button class="hud-btn" id="btn-tilt">TILT STEER</button>
-      <button class="hud-btn active" id="btn-auto">AUTO-GAS</button>
+      <button class="hud-btn active" id="btn-tilt">TILT STEER</button>
+      <button class="hud-btn" id="btn-auto">AUTO-GAS</button>
       <button class="hud-btn" id="btn-rain">RAIN FX</button>
       <button class="hud-btn active" id="btn-sfx">SFX AUDIO</button>
       <button class="hud-btn active" id="btn-voice">VOICES</button>
@@ -374,11 +375,24 @@
   </div>
 
   <script src="./three_with_gltf.min.js?v=10.0"></script>
-  <script src="./game.js?v=10.0"></script>
+  <script src="./game.js?v=10.1"></script>
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
     }
   </script>
+
+  <!-- v10.3 Pause Overlay -->
+  <div id="pause-overlay" style="display:none;position:fixed;inset:0;z-index:85;background:rgba(6,10,18,0.78);backdrop-filter:blur(8px);align-items:center;justify-content:center;font-family:system-ui,-apple-system,sans-serif;">
+    <div style="background:rgba(14,20,34,0.95);border:1px solid rgba(255,180,70,0.35);border-radius:18px;padding:28px 34px;min-width:290px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,0.65);color:#fff;">
+      <div style="font-size:11px;letter-spacing:2.4px;color:#ffb84d;font-weight:700;margin-bottom:6px;">APEX VELOCITY • MOONSKAI LABS</div>
+      <h2 style="margin:0 0 18px;font-size:28px;letter-spacing:1.5px;">RACE PAUSED</h2>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <button id="btn-resume-race" style="padding:12px 20px;border:none;border-radius:10px;background:linear-gradient(90deg,#ff6a1a,#ffc044);color:#111;font-weight:800;font-size:15px;cursor:pointer;letter-spacing:0.8px;">▶ RESUME RACE</button>
+        <button id="btn-restart-race" style="padding:11px 20px;border:1px solid rgba(255,255,255,0.22);border-radius:10px;background:rgba(255,255,255,0.08);color:#fff;font-weight:700;font-size:14px;cursor:pointer;">↻ RESTART RACE</button>
+        <button id="btn-pause-tracks" style="padding:11px 20px;border:1px solid rgba(255,255,255,0.18);border-radius:10px;background:rgba(255,255,255,0.05);color:#cbd5e1;font-weight:700;font-size:14px;cursor:pointer;">🏁 TRACK SELECT</button>
+      </div>
+    </div>
+  </div>
 </body>
 </html>
