@@ -103,7 +103,7 @@
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.2, 950);
+  const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.2, 2600);
 
   // ── Load Real Photorealistic Textures ─────────────────────────────────────
   const texLoader = new THREE.TextureLoader();
@@ -164,6 +164,32 @@
     loadSpriteTex('./assets/sky_tokyo.jpg'),
     loadSpriteTex('./assets/sky_wasteland.jpg')
   ];
+  function loadSkinAtlas(url) {
+    const t = texLoader.load(url);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = THREE.ClampToEdgeWrapping;
+    t.wrapT = THREE.ClampToEdgeWrapping;
+    t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+    return t;
+  }
+  const raceSkinTexList = [
+    loadSkinAtlas('./assets/skins/race_0.jpg'),
+    loadSkinAtlas('./assets/skins/race_1.jpg'),
+    loadSkinAtlas('./assets/skins/race_2.jpg'),
+    loadSkinAtlas('./assets/skins/race_3.jpg'),
+    loadSkinAtlas('./assets/skins/race_4.jpg'),
+    loadSkinAtlas('./assets/skins/race_5.jpg'),
+    loadSkinAtlas('./assets/skins/race_6.jpg'),
+    loadSkinAtlas('./assets/skins/race_7.jpg'),
+    loadSkinAtlas('./assets/skins/race_8.jpg')
+  ];
+  const furySkinTexList = [
+    loadSkinAtlas('./assets/skins/fury_0.jpg'),
+    loadSkinAtlas('./assets/skins/fury_1.jpg'),
+    loadSkinAtlas('./assets/skins/fury_2.jpg'),
+    loadSkinAtlas('./assets/skins/fury_3.jpg'),
+    loadSkinAtlas('./assets/skins/fury_4.jpg')
+  ];
   const cockpitImg = new Image();
   let cockpitImgReady = false;
   cockpitImg.onload = () => { cockpitImgReady = true; };
@@ -190,7 +216,7 @@
       skyMid: '#7cb4e8',
       skyHorizon: '#e8d8b8',
       fogColor: 0x9ab8cf,
-      fogDensity: 0.0014,
+      fogDensity: 0.00105,
       ambient: 0xd8e8ff,
       sunColor: 0xfff3d8,
       sunIntensity: 2.35,
@@ -207,7 +233,7 @@
       skyMid: '#485678',
       skyHorizon: '#e89658',
       fogColor: 0x3b445c,
-      fogDensity: 0.0016,
+      fogDensity: 0.00125,
       ambient: 0xb8c8e8,
       sunColor: 0xffc688,
       sunIntensity: 2.05,
@@ -224,7 +250,7 @@
       skyMid: '#0e1d3c',
       skyHorizon: '#1f2e52',
       fogColor: 0x0d1528,
-      fogDensity: 0.0022,
+      fogDensity: 0.00142,
       ambient: 0x7090c8,
       sunColor: 0x9ed4ff,
       sunIntensity: 1.75,
@@ -242,7 +268,7 @@
       skyMid: '#b8501c',
       skyHorizon: '#e88b3a',
       fogColor: 0xa64e22,
-      fogDensity: 0.0020,
+      fogDensity: 0.00062,
       ambient: 0xffc088,
       sunColor: 0xff9438,
       sunIntensity: 2.55,
@@ -955,18 +981,18 @@
     const skyTex = skyTexList[course.id] || skyTexList[0];
     skyTex.wrapS = THREE.MirroredRepeatWrapping;
     skyTex.repeat.set(2, 1);
-    const cylGeo = new THREE.CylinderGeometry(420, 420, 280, 48, 1, true);
+    const cylGeo = new THREE.CylinderGeometry(1650, 1650, 1180, 48, 1, true);
     const cylMat = new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false });
     skyMesh = new THREE.Mesh(cylGeo, cylMat);
-    skyMesh.position.y = 88;
+    skyMesh.position.y = 460;
     skyMesh.rotation.y = Math.PI * 0.5;
     scene.add(skyMesh);
 
-    const capGeo = new THREE.CircleGeometry(430, 32);
+    const capGeo = new THREE.CircleGeometry(1680, 32);
     const capMat = new THREE.MeshBasicMaterial({ color: course.skyTop, side: THREE.DoubleSide, fog: false });
     skyCapMesh = new THREE.Mesh(capGeo, capMat);
     skyCapMesh.rotation.x = Math.PI / 2;
-    skyCapMesh.position.y = 224;
+    skyCapMesh.position.y = 1045;
     scene.add(skyCapMesh);
 
     try {
@@ -1552,14 +1578,28 @@
     const uv = geo.attributes.uv;
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-      const nx = Math.abs(norm.getX(i)), ny = Math.abs(norm.getY(i)), nz = Math.abs(norm.getZ(i));
-      if (nx > ny * 1.05 && nx > nz) {
-        const uSide = 0.51 + Math.max(0, Math.min(1, (z / carLen) + 0.5)) * 0.48;
-        const vSide = 0.04 + Math.max(0, Math.min(1, (y - 0.14) / 0.74)) * 0.92;
+      const nX = norm.getX(i), nY = norm.getY(i), nZ = norm.getZ(i);
+      const nx = Math.abs(nX), ny = Math.abs(nY), nz = Math.abs(nZ);
+      const yFrac = Math.max(0, Math.min(1, (y - 0.16) / 0.72));
+      const xFrac = Math.max(0, Math.min(1, (x / carW) + 0.5));
+      const zFrac = Math.max(0, Math.min(1, (z / carLen) + 0.5));
+      if (nx > ny * 0.88 && nx >= nz) {
+        // Side Profile Quadrant: u 0.51..0.99, v 0.52..0.98
+        const uSide = 0.51 + zFrac * 0.48;
+        const vSide = 0.52 + yFrac * 0.46;
         uv.setXY(i, uSide, vSide);
+      } else if (nz > nx && nz > ny * 0.85) {
+        if (nZ < 0) {
+          // Front Straight-On Grille/Headlights Quadrant: u 0.51..0.74, v 0.02..0.48
+          uv.setXY(i, 0.51 + xFrac * 0.23, 0.02 + yFrac * 0.46);
+        } else {
+          // Rear Straight-On Taillights/Diffuser Quadrant: u 0.76..0.99, v 0.02..0.48
+          uv.setXY(i, 0.76 + xFrac * 0.23, 0.02 + yFrac * 0.46);
+        }
       } else {
-        const uTop = 0.02 + Math.max(0, Math.min(1, (x / carW) + 0.5)) * 0.46;
-        const vTop = 0.02 + Math.max(0, Math.min(1, 1.0 - ((z / carLen) + 0.5))) * 0.96;
+        // Top-Down Hood/Roof/Trunk Quadrant: u 0.01..0.49, v 0.01..0.99 (v=0.99 is front nose)
+        const uTop = 0.01 + xFrac * 0.48;
+        const vTop = 0.01 + (1.0 - zFrac) * 0.98;
         uv.setXY(i, uTop, vTop);
       }
     }
@@ -1607,12 +1647,16 @@
       ? { accent: 0xffd22e, num: '18', sponsor: 'APEX', rust: 0x282b30, warNum: 'V8' }
       : LIVERY_PROFILES[rivalIdx % LIVERY_PROFILES.length];
 
-    const raceLiveryTex = makeCarLiveryTex(paintHex, prof.accent, prof.num, prof.sponsor, false);
-    const deathLiveryTex = makeCarLiveryTex(prof.rust, 0xd99a1e, prof.warNum, 'FURY', true);
+    const raceLiveryTex = isPlayer
+      ? raceSkinTexList[0]
+      : raceSkinTexList[1 + (rivalIdx % (raceSkinTexList.length - 1))];
+    const deathLiveryTex = isPlayer
+      ? furySkinTexList[0]
+      : furySkinTexList[1 + (rivalIdx % (furySkinTexList.length - 1))];
 
     const bodyPaintMat = new THREE.MeshPhysicalMaterial({
-      map: raceLiveryTex, color: 0xffffff, metalness: 0.28, roughness: 0.22,
-      clearcoat: 1.0, clearcoatRoughness: 0.05, envMapIntensity: 1.65
+      map: raceLiveryTex, color: 0xffffff, metalness: 0.24, roughness: 0.18,
+      clearcoat: 1.0, clearcoatRoughness: 0.04, envMapIntensity: 1.75
     });
     const accentTrimMat = new THREE.MeshStandardMaterial({
       color: prof.accent, metalness: 0.80, roughness: 0.18, envMapIntensity: 2.0
@@ -1962,7 +2006,7 @@
   const sceneryGroup = new THREE.Group();
   scene.add(sceneryGroup);
 
-  const OW_RADIUS = 540;
+  const OW_RADIUS = 1350;
   const openWorldGroup = new THREE.Group();
   openWorldGroup.visible = false;
   scene.add(openWorldGroup);
@@ -1973,22 +2017,27 @@
 
   function getDesertHeight(x, z) {
     const distC = Math.hypot(x, z);
-    const flatBlend = Math.min(1, Math.max(0, (distC - 55) / 65));
-    const dunes = (Math.sin(x * 0.011) * Math.cos(z * 0.013) * 5.2 + Math.sin((x + z) * 0.022) * 2.1) * flatBlend;
-    const rim = distC > 460 ? Math.pow((distC - 460) / 80, 2) * 28 : 0;
+    const flatBlend = Math.min(1, Math.max(0, (distC - 68) / 110));
+    // Massive climbable rolling sand dunes + wind-carved ridged crests + dune battle bowls!
+    const macroWave = Math.sin(x * 0.0042 + 0.4) * Math.cos(z * 0.0046 - 0.3) * 14.5;
+    const ridge1 = (1.0 - Math.abs(Math.sin(x * 0.0078 + z * 0.0054))) * 9.2 - 4.0;
+    const ridge2 = Math.sin((x - z) * 0.0135) * Math.cos((x + z) * 0.0095) * 4.2;
+    const microRipple = Math.sin(x * 0.028) * Math.cos(z * 0.031) * 0.9;
+    const dunes = (macroWave + ridge1 + ridge2 + microRipple) * flatBlend;
+    const rim = distC > 1210 ? Math.pow((distC - 1210) / 140, 2) * 58 : 0;
     return dunes + rim;
   }
 
   function buildOpenWorldWasteland() {
     if (owBuilt) return;
     owBuilt = true;
-    // Photorealistic Desert Terrain with Real Satellite/Desert Texture + Normal Relief!
+    // Massive 3.2km x 3.2km Photorealistic Desert Dune Arena with Real PBR Sand/Rock Normal Relief!
     const desertTexOW = terrainDesertTex.clone();
     desertTexOW.needsUpdate = true;
     desertTexOW.wrapS = desertTexOW.wrapT = THREE.RepeatWrapping;
-    desertTexOW.repeat.set(44, 44);
+    desertTexOW.repeat.set(96, 96);
 
-    const gGeo = new THREE.PlaneGeometry(1280, 1280, 80, 80);
+    const gGeo = new THREE.PlaneGeometry(3200, 3200, 128, 128);
     gGeo.rotateX(-Math.PI / 2);
     const gPos = gGeo.attributes.position;
     for (let i = 0; i < gPos.count; i++) {
@@ -1997,29 +2046,31 @@
     }
     gGeo.computeVertexNormals();
     const gMat = new THREE.MeshStandardMaterial({
-      map: desertTexOW, normalMap: concreteRuinNrm, normalScale: new THREE.Vector2(0.28, 0.28),
-      color: 0xe6be94, roughness: 0.94, metalness: 0.02
+      map: desertTexOW, normalMap: concreteRuinNrm, normalScale: new THREE.Vector2(0.32, 0.32),
+      color: 0xe6be94, roughness: 0.93, metalness: 0.02
     });
-    openWorldGroup.add(new THREE.Mesh(gGeo, gMat));
+    const terrainMesh = new THREE.Mesh(gGeo, gMat);
+    terrainMesh.frustumCulled = false;
+    openWorldGroup.add(terrainMesh);
 
-    // Cracked Abandoned Desert Highway Ring Road & Cross-Roads (Real PBR Volcanic Asphalt + Normal Map!)
+    // Cracked Abandoned Desert Highway Ring Road (Real PBR Volcanic Asphalt + Normal Map!)
     const hwMat = new THREE.MeshStandardMaterial({
       map: crackedAsphaltTex, normalMap: crackedAsphaltNrm, normalScale: new THREE.Vector2(0.45, 0.45),
       color: 0x9c8672, roughness: 0.78, metalness: 0.08
     });
-    const ringGeo = new THREE.RingGeometry(118, 134, 64, 1);
+    const ringGeo = new THREE.RingGeometry(128, 146, 72, 1);
     ringGeo.rotateX(-Math.PI / 2);
     const rPos = ringGeo.attributes.position;
     for (let i = 0; i < rPos.count; i++) {
-      rPos.setY(i, getDesertHeight(rPos.getX(i), rPos.getZ(i)) + 0.14);
+      rPos.setY(i, getDesertHeight(rPos.getX(i), rPos.getZ(i)) + 0.16);
     }
     ringGeo.computeVertexNormals();
     openWorldGroup.add(new THREE.Mesh(ringGeo, hwMat));
 
     // Real PBR Canyon Mesas, Ruined Concrete Overpasses & Armored Steel Fortifications!
     const rockMat = new THREE.MeshStandardMaterial({
-      map: canyonRockTex, normalMap: concreteRuinNrm, normalScale: new THREE.Vector2(0.65, 0.65),
-      color: 0xc8744c, roughness: 0.92, metalness: 0.04
+      map: canyonRockTex, normalMap: concreteRuinNrm, normalScale: new THREE.Vector2(0.68, 0.68),
+      color: 0xc8744c, roughness: 0.91, metalness: 0.04
     });
     const ruinConcreteMat = new THREE.MeshStandardMaterial({
       map: concreteRuinTex, normalMap: concreteRuinNrm, normalScale: new THREE.Vector2(0.55, 0.55),
@@ -2030,10 +2081,10 @@
       color: 0x7d5842, roughness: 0.58, metalness: 0.68
     });
 
-    // Central Thunderdome War-Rig Arena: Armored Steel Watchtowers, Burning Oil Drums & Billowing Smoke Clouds!
+    // Central Thunderdome War-Rig Arena: Armored Steel Watchtowers & Burning Oil Drums!
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI * 2;
-      const rx = Math.cos(a) * 58, rz = Math.sin(a) * 58;
+      const rx = Math.cos(a) * 62, rz = Math.sin(a) * 62;
       const ry = getDesertHeight(rx, rz);
       const pillar = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.5, 10.5, 8), armoredRustMat);
       pillar.position.set(rx, ry + 5.0, rz);
@@ -2059,58 +2110,135 @@
       owObstacles.push({ x: rx, z: rz, r: 2.3 });
     }
 
-    // Dramatic Red Sandstone Canyon Mesas & Buttes (Sculpted with makeCanyonCliffGeo!)
-    for (let i = 0; i < 28; i++) {
-      const a = (i / 28) * Math.PI * 2 + (i % 3) * 0.09;
-      const dist = (i < 16) ? (465 + (i % 3) * 35) : (165 + (i % 4) * 68);
+    // 56 Persistent Red Sandstone Canyon Mesas & Dune Spires Across Full 1350m Radius (ZERO Pop-In!)
+    for (let i = 0; i < 56; i++) {
+      const isRim = i < 24;
+      const isMid = i >= 24 && i < 42;
+      const a = isRim
+        ? ((i / 24) * Math.PI * 2 + (i % 3) * 0.05)
+        : ((i / 32) * Math.PI * 2 + (i % 5) * 0.14);
+      const dist = isRim
+        ? (1160 + (i % 4) * 58)
+        : (isMid ? (460 + (i % 5) * 125) : (185 + (i % 4) * 74));
       const mx = Math.cos(a) * dist, mz = Math.sin(a) * dist;
       const my = getDesertHeight(mx, mz);
-      const rad = i < 16 ? (38 + (i % 4) * 16) : (14 + (i % 3) * 6);
-      const mh = i < 16 ? (46 + (i % 5) * 20) : (20 + (i % 4) * 9);
+      const rad = isRim ? (64 + (i % 4) * 24) : (isMid ? (28 + (i % 4) * 11) : (14 + (i % 3) * 6));
+      const mh = isRim ? (88 + (i % 5) * 32) : (isMid ? (38 + (i % 4) * 16) : (22 + (i % 4) * 9));
       const mesa = new THREE.Mesh(makeCanyonCliffGeo(rad * 1.6, mh, rad * 1.4, i * 3.7), rockMat);
-      mesa.position.set(mx, my + mh * 0.42, mz);
+      mesa.position.set(mx, my + mh * 0.40, mz);
       mesa.rotation.y = i * 1.1;
+      mesa.frustumCulled = false;
       openWorldGroup.add(mesa);
-      if (i >= 16) owObstacles.push({ x: mx, z: mz, r: rad * 0.78 });
+      if (!isRim) owObstacles.push({ x: mx, z: mz, r: rad * 0.74 });
     }
 
-    // Photorealistic Billowing Desert Dust & Smoke Clouds Across the Open-World Sky (Real Cumulus Asset!)
-    for (let i = 0; i < 14; i++) {
-      const a = (i / 14) * Math.PI * 2;
-      const dist = 140 + (i % 3) * 110;
+    // 6 Drive-Through Red Sandstone Canyon Rock Arches Across the Outer Dunes!
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * Math.PI * 2 + 0.35;
+      const dist = 340 + (k % 3) * 210;
+      const ax = Math.cos(a) * dist, az = Math.sin(a) * dist;
+      const ay = getDesertHeight(ax, az);
+      const archGrp = new THREE.Group();
+      archGrp.position.set(ax, ay, az);
+      archGrp.rotation.y = a + Math.PI * 0.5;
+      [-18, 18].forEach((px, pi) => {
+        const leg = new THREE.Mesh(makeCanyonCliffGeo(11, 28, 12, k * 5 + pi), rockMat);
+        leg.position.set(px, 12, 0);
+        archGrp.add(leg);
+        owObstacles.push({
+          x: ax + Math.cos(archGrp.rotation.y) * px,
+          z: az - Math.sin(archGrp.rotation.y) * px,
+          r: 5.5
+        });
+      });
+      const span = new THREE.Mesh(makeCanyonCliffGeo(48, 9.5, 13, k * 9.1), rockMat);
+      span.position.set(0, 25, 0);
+      archGrp.add(span);
+      openWorldGroup.add(archGrp);
+    }
+
+    // 10 Rusted Wasteland Oil Derricks & 8 Wrecked Armored Fuel Tankers in the Dunes!
+    for (let k = 0; k < 10; k++) {
+      const a = (k / 10) * Math.PI * 2 + 0.22;
+      const dist = 260 + (k % 4) * 215;
+      const dx = Math.cos(a) * dist, dz = Math.sin(a) * dist;
+      const dy = getDesertHeight(dx, dz);
+      const derrick = new THREE.Group();
+      derrick.position.set(dx, dy, dz);
+      const tower = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 4.6, 32, 4, 1, true), armoredRustMat);
+      tower.position.y = 16;
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(11, 1.4, 1.4), armoredRustMat);
+      beam.position.set(0, 24, 0); beam.rotation.z = 0.24;
+      derrick.add(tower, beam);
+      if (k % 2 === 0) {
+        const flare = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: fireExplosionTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.85
+        }));
+        flare.position.set(0, 33.5, 0); flare.scale.set(7.5, 9.5, 1);
+        derrick.add(flare);
+      }
+      openWorldGroup.add(derrick);
+      owObstacles.push({ x: dx, z: dz, r: 4.5 });
+    }
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2 + 0.55;
+      const dist = 290 + (k % 3) * 230;
+      const tx = Math.cos(a) * dist, tz = Math.sin(a) * dist;
+      const ty = getDesertHeight(tx, tz);
+      const tank = new THREE.Group();
+      tank.position.set(tx, ty, tz);
+      tank.rotation.set(0.08, k * 1.3, 0.26);
+      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 17, 12), armoredRustMat);
+      barrel.rotation.z = Math.PI / 2;
+      barrel.position.y = 2.4;
+      const cab = new THREE.Mesh(new THREE.BoxGeometry(4.4, 3.8, 4.2), armoredRustMat);
+      cab.position.set(10.5, 2.1, 0);
+      tank.add(barrel, cab);
+      openWorldGroup.add(tank);
+      owObstacles.push({ x: tx, z: tz, r: 7.2 });
+    }
+
+    // Volumetric Desert Dust & Cloud Deck Across the Massive Sky
+    for (let i = 0; i < 26; i++) {
+      const a = (i / 26) * Math.PI * 2;
+      const dist = 180 + (i % 4) * 240;
       const cl = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: cloudCumulusTex, color: i % 2 === 0 ? 0xd99e72 : 0x5c4234, transparent: true, opacity: 0.34, depthWrite: false
+        map: cloudCumulusTex, color: i % 2 === 0 ? 0xd99e72 : 0x5c4234, transparent: true, opacity: 0.30, depthWrite: false
       }));
-      cl.position.set(Math.cos(a) * dist, 48 + (i % 4) * 18, Math.sin(a) * dist);
-      cl.scale.set(85 + (i % 3) * 30, 38 + (i % 2) * 14, 1);
+      cl.position.set(Math.cos(a) * dist, 75 + (i % 5) * 24, Math.sin(a) * dist);
+      cl.scale.set(130 + (i % 3) * 45, 52 + (i % 2) * 18, 1);
       openWorldGroup.add(cl);
     }
 
-    // Collapsed Ruined Highway Overpass Arches & Concrete Bunkers (Real Concrete Ruin PBR!)
-    for (let k = 0; k < 3; k++) {
-      const ox = k === 0 ? -115 : (k === 1 ? 140 : 15);
-      const oz = k === 0 ? -95 : (k === 1 ? 105 : -175);
+    // 6 Collapsed Ruined Highway Overpass Arches & Concrete Bunkers (Real Concrete Ruin PBR!)
+    const bridgeCoords = [
+      [-125, -105, 0.3], [155, 115, 1.15], [20, -195, 2.0],
+      [-410, 320, 0.7], [480, -360, 1.85], [-190, -560, 2.6]
+    ];
+    bridgeCoords.forEach(([ox, oz, rot]) => {
       const oy = getDesertHeight(ox, oz);
       const bridge = new THREE.Group();
       bridge.position.set(ox, oy, oz);
-      bridge.rotation.y = k * 0.85 + 0.3;
-      const deck = new THREE.Mesh(new THREE.BoxGeometry(40, 2.0, 12.5), ruinConcreteMat);
-      deck.position.set(0, 10.4, 0);
-      const deck2 = new THREE.Mesh(new THREE.BoxGeometry(24, 1.8, 12.5), ruinConcreteMat);
-      deck2.position.set(27, 6.2, 0); deck2.rotation.z = -0.36;
+      bridge.rotation.y = rot;
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(44, 2.2, 13.5), ruinConcreteMat);
+      deck.position.set(0, 11.2, 0);
+      const deck2 = new THREE.Mesh(new THREE.BoxGeometry(26, 1.9, 13.5), ruinConcreteMat);
+      deck2.position.set(29, 6.6, 0); deck2.rotation.z = -0.36;
       bridge.add(deck, deck2);
-      [-14, 14].forEach((px) => {
-        const col = new THREE.Mesh(new THREE.BoxGeometry(2.6, 11.4, 8.8), ruinConcreteMat);
-        col.position.set(px, 5.2, 0);
+      [-15, 15].forEach((px) => {
+        const col = new THREE.Mesh(new THREE.BoxGeometry(2.8, 12.2, 9.2), ruinConcreteMat);
+        col.position.set(px, 5.6, 0);
         bridge.add(col);
       });
       openWorldGroup.add(bridge);
-    }
+    });
 
-    // 6 Armored Steel Desert Jump Ramps (Real Armored Steel PBR + Hazard Chevron Edge!)
+    // 14 Armored Steel Desert Jump Ramps Across Inner & Outer Dune Battle Bowls!
     const rampCoords = [
-      [0, -92, 0], [95, 10, Math.PI * 0.5], [-95, 25, -Math.PI * 0.5],
-      [15, 112, Math.PI], [175, -140, 0.7], [-165, 145, -0.8]
+      [0, -96, 0], [98, 12, Math.PI * 0.5], [-98, 25, -Math.PI * 0.5],
+      [15, 118, Math.PI], [195, -160, 0.7], [-185, 175, -0.8],
+      [380, 120, 0.4], [-390, -140, -0.6], [140, 440, 2.2], [-160, -450, 0.2],
+      [640, -280, 1.1], [-620, 310, -1.2], [320, 680, 2.7], [-340, -690, -0.3]
     ];
     const stripeMat = new THREE.MeshBasicMaterial({ color: 0xffaa14 });
     rampCoords.forEach(([rx, rz, rot]) => {
@@ -2118,30 +2246,30 @@
       const rg = new THREE.Group();
       rg.position.set(rx, ry, rz);
       rg.rotation.y = rot;
-      const slope = new THREE.Mesh(new THREE.BoxGeometry(10.8, 0.65, 15.5), armoredRustMat);
-      slope.position.set(0, 1.65, 0);
-      slope.rotation.x = 0.24;
-      const edge = new THREE.Mesh(new THREE.BoxGeometry(10.9, 0.28, 0.9), stripeMat);
-      edge.position.set(0, 3.4, -7.2);
+      const slope = new THREE.Mesh(new THREE.BoxGeometry(11.6, 0.65, 16.5), armoredRustMat);
+      slope.position.set(0, 1.8, 0);
+      slope.rotation.x = 0.25;
+      const edge = new THREE.Mesh(new THREE.BoxGeometry(11.7, 0.30, 0.95), stripeMat);
+      edge.position.set(0, 3.6, -7.6);
       rg.add(slope, edge);
       openWorldGroup.add(rg);
-      owRamps.push({ x: rx, z: rz, rot, r: 8.8 });
+      owRamps.push({ x: rx, z: rz, rot, r: 9.2 });
     });
 
-    // 12 Glowing Tactical Supply Crates (Armored Steel + Emissive Beacon Core!)
-    const crateGeo = new THREE.BoxGeometry(2.5, 2.5, 2.5);
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * Math.PI * 2 + 0.25;
-      const dist = 72 + (i % 3) * 85;
+    // 24 Glowing Tactical Supply Crates Across the Massive Dune Arena!
+    const crateGeo = new THREE.BoxGeometry(2.7, 2.7, 2.7);
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2 + 0.18;
+      const dist = 82 + (i % 5) * 195;
       const cx = Math.cos(a) * dist, cz = Math.sin(a) * dist;
       const cy = getDesertHeight(cx, cz);
       const kind = i % 3 === 0 ? 'missile' : (i % 3 === 1 ? 'repair' : 'nitro');
       const col = kind === 'missile' ? 0xff5511 : (kind === 'repair' ? 0x22c55e : 0x38bdf8);
       const cMat = new THREE.MeshStandardMaterial({
-        map: armoredSteelTex, color: col, emissive: col, emissiveIntensity: 0.45, roughness: 0.3, metalness: 0.6
+        map: armoredSteelTex, color: col, emissive: col, emissiveIntensity: 0.48, roughness: 0.3, metalness: 0.6
       });
       const cm = new THREE.Mesh(crateGeo, cMat);
-      cm.position.set(cx, cy + 1.8, cz);
+      cm.position.set(cx, cy + 1.9, cz);
       openWorldGroup.add(cm);
       owCrates.push({ mesh: cm, x: cx, z: cz, kind, respawn: 0 });
     }
@@ -2204,6 +2332,158 @@
     }
     geo.computeVertexNormals();
     return geo;
+  }
+
+  function makeErodedHillGeo(rad, height, seed) {
+    const geo = new THREE.PlaneGeometry(rad * 2.5, rad * 2.1, 18, 16);
+    geo.rotateX(-Math.PI / 2);
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), z = pos.getZ(i);
+      const nx = x / (rad * 1.25), nz = z / (rad * 1.05);
+      const r2 = nx * nx + nz * nz;
+      const falloff = Math.max(0, 1.0 - r2);
+      const ridge = 1.0 - Math.abs(Math.sin(x * 0.085 + seed) * Math.cos(z * 0.075 - seed * 0.7));
+      const detail = Math.sin(x * 0.19 - z * 0.14 + seed) * 0.22;
+      const y = (falloff * falloff) * height * (0.55 + 0.55 * ridge + detail);
+      pos.setY(i, y - 1.2);
+    }
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  // Live GLSL Animated Reflective Ocean Wave Shader for Tokyo Bay (+X Waterfront!)
+  const tokyoOceanUniforms = {
+    uTime: { value: 0 },
+    uScroll: { value: 0 },
+    uDeepColor: { value: new THREE.Color(0x041126) },
+    uShallowColor: { value: new THREE.Color(0x0c345a) },
+    uNeonCyan: { value: new THREE.Color(0x18e0ff) },
+    uNeonPink: { value: new THREE.Color(0xff3a9e) },
+    uFogColor: { value: new THREE.Color(0x0d1528) }
+  };
+  const tokyoOceanMat = new THREE.ShaderMaterial({
+    uniforms: tokyoOceanUniforms,
+    vertexShader: `
+      uniform float uTime;
+      uniform float uScroll;
+      varying vec3 vWorldPos;
+      varying vec2 vUv;
+      varying float vWave;
+      void main() {
+        vUv = uv;
+        vec3 p = position;
+        float wz = p.z - uScroll;
+        float w1 = sin(p.x * 0.09 + uTime * 1.7 + wz * 0.04) * 0.42;
+        float w2 = cos(p.x * 0.17 - uTime * 2.2 + wz * 0.09) * 0.24;
+        float w3 = sin((p.x + wz) * 0.055 + uTime * 1.1) * 0.35;
+        p.y += w1 + w2 + w3;
+        vWave = w1 + w2 + w3;
+        vec4 wp = modelMatrix * vec4(p, 1.0);
+        vWorldPos = wp.xyz;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      uniform float uScroll;
+      uniform vec3 uDeepColor;
+      uniform vec3 uShallowColor;
+      uniform vec3 uNeonCyan;
+      uniform vec3 uNeonPink;
+      uniform vec3 uFogColor;
+      varying vec3 vWorldPos;
+      varying vec2 vUv;
+      varying float vWave;
+      void main() {
+        float wz = vWorldPos.z - uScroll;
+        float wx = vWorldPos.x;
+        float n1 = sin(wz * 0.55 + sin(wx * 0.09) * 2.2 + uTime * 2.6);
+        float n2 = sin(wz * 1.15 - wx * 0.12 - uTime * 3.1) * 0.55;
+        float n3 = sin(wz * 2.3 + wx * 0.18 + uTime * 4.2) * 0.25;
+        float ripple = (n1 + n2 + n3) / 1.8;
+        float spec = pow(clamp(0.5 + 0.5 * ripple, 0.0, 1.0), 5.0);
+        vec3 viewDir = normalize(cameraPosition - vWorldPos);
+        vec3 approxN = normalize(vec3(n2 * 0.08, 1.0, ripple * 0.16));
+        float fresnel = pow(1.0 - max(dot(viewDir, approxN), 0.0), 3.2);
+        vec3 baseCol = mix(uDeepColor, uShallowColor, clamp(vWave * 0.35 + 0.45, 0.0, 1.0));
+        float cityMask = smoothstep(18.0, 140.0, wx);
+        float neonWave = 0.5 + 0.5 * sin(wz * 0.018 + wx * 0.012);
+        vec3 cityGlow = mix(vec3(0.95, 0.72, 0.42), mix(uNeonCyan, uNeonPink, neonWave), 0.55);
+        vec3 reflCol = mix(vec3(0.08, 0.18, 0.32), cityGlow, 0.32 + 0.45 * cityMask);
+        vec3 col = mix(baseCol, reflCol, clamp(fresnel * 0.62, 0.0, 0.72));
+        col += cityGlow * spec * (0.28 + 0.26 * fresnel);
+        float dist = length(cameraPosition - vWorldPos);
+        float fogF = 1.0 - exp(-pow(dist * 0.00142, 2.0));
+        col = mix(col, uFogColor, clamp(fogF, 0.0, 0.94));
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `
+  });
+  const tokyoOceanGeo = new THREE.PlaneGeometry(760, 1100, 48, 64);
+  tokyoOceanGeo.rotateX(-Math.PI / 2);
+  const tokyoOceanMesh = new THREE.Mesh(tokyoOceanGeo, tokyoOceanMat);
+  tokyoOceanMesh.position.set(HALF_ROAD + 382, -3.4, -440);
+  tokyoOceanMesh.visible = false;
+  tokyoOceanMesh.frustumCulled = false;
+  scene.add(tokyoOceanMesh);
+
+  function addOceanVessel(seg, kind, xDist, zOff) {
+    const ship = new THREE.Group();
+    ship.position.set(xDist, -3.1, zOff);
+    const hullDark = new THREE.MeshStandardMaterial({ color: 0x162234, roughness: 0.42, metalness: 0.52 });
+    const hullRed = new THREE.MeshStandardMaterial({ color: 0x8e2420, roughness: 0.55, metalness: 0.25 });
+    const whiteSuper = new THREE.MeshStandardMaterial({ color: 0xe6eef8, roughness: 0.35, metalness: 0.18 });
+    const warmGlow = new THREE.MeshBasicMaterial({ color: 0xffe49c });
+    const cyanGlow = new THREE.MeshBasicMaterial({ color: 0x38e8ff });
+    const wakeMat = new THREE.MeshBasicMaterial({ color: 0x88cfff, transparent: true, opacity: 0.28, depthWrite: false });
+    if (kind === 'container') {
+      const lower = new THREE.Mesh(new THREE.BoxGeometry(10.5, 2.6, 48), hullRed);
+      lower.position.y = 0.8;
+      const upper = new THREE.Mesh(new THREE.BoxGeometry(11.2, 4.4, 50), hullDark);
+      upper.position.y = 4.0;
+      const bridge = new THREE.Mesh(new THREE.BoxGeometry(9.6, 12.0, 8.5), whiteSuper);
+      bridge.position.set(0, 11.2, 16);
+      const bridgeWin = new THREE.Mesh(new THREE.BoxGeometry(9.8, 1.4, 2.2), warmGlow);
+      bridgeWin.position.set(0, 15.2, 12.2);
+      const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.65, 6, 6), new THREE.MeshBasicMaterial({ color: 0xff3b28 }));
+      beacon.position.set(0, 19.5, 16);
+      ship.add(lower, upper, bridge, bridgeWin, beacon);
+      const cCols = [0xd93829, 0x1e6bb8, 0xe89a1c, 0x1f9c64, 0xd8dce4];
+      for (let r = 0; r < 4; r++) {
+        const box = new THREE.Mesh(
+          new THREE.BoxGeometry(8.8, 4.2 + (r % 2) * 2.0, 8.2),
+          new THREE.MeshStandardMaterial({ color: cCols[r % cCols.length], roughness: 0.65, metalness: 0.25 })
+        );
+        box.position.set(0, 8.0 + (r % 2) * 1.0, -16 + r * 9.2);
+        ship.add(box);
+      }
+      const wake = new THREE.Mesh(new THREE.PlaneGeometry(14, 34), wakeMat);
+      wake.rotation.x = -Math.PI / 2; wake.position.set(0, 0.25, 42);
+      ship.add(wake);
+    } else if (kind === 'ferry') {
+      const hull = new THREE.Mesh(new THREE.BoxGeometry(6.8, 2.8, 22), whiteSuper);
+      hull.position.y = 1.3;
+      const cabin = new THREE.Mesh(new THREE.BoxGeometry(5.6, 3.2, 14), whiteSuper);
+      cabin.position.set(0, 4.0, 1.0);
+      const winL = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.9, 12.2), cyanGlow);
+      winL.position.set(0, 4.2, 1.0);
+      const deckGlow = new THREE.Mesh(new THREE.BoxGeometry(6.0, 0.4, 18), warmGlow);
+      deckGlow.position.set(0, 2.5, 0);
+      const wake = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 22), wakeMat);
+      wake.rotation.x = -Math.PI / 2; wake.position.set(0, 0.25, 21);
+      ship.add(hull, cabin, winL, deckGlow, wake);
+    } else {
+      // Illuminated Harbor Channel Buoy
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.4, 1.6, 8), hullRed);
+      base.position.y = 0.8;
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 3.6, 6), whiteSuper);
+      mast.position.y = 3.2;
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.52, 8, 8), new THREE.MeshBasicMaterial({ color: (Math.abs(zOff) > 4 ? 0x22ff88 : 0xff3844) }));
+      lamp.position.y = 5.2;
+      ship.add(base, mast, lamp);
+    }
+    seg.add(ship);
   }
 
   function createLandmarkBillboard(tex, w, h, x, y, z, side) {
@@ -2345,6 +2625,8 @@
     roadMat.needsUpdate = true;
     barrierGlassL.visible = (courseIdx === 2);
     barrierGlassR.visible = false;
+    tokyoOceanMesh.visible = (courseIdx === 2);
+    shoulderR.visible = (courseIdx !== 2);
 
     if (courseIdx === 0) { reflMat.color.setHex(0xfff4dd); reflMat.opacity = state.rainOn ? 0.38 : 0.10; }
     else if (courseIdx === 1) { reflMat.color.setHex(0xffd2a0); reflMat.opacity = state.rainOn ? 0.42 : 0.18; }
@@ -2390,9 +2672,8 @@
         // ── COURSE 0: ALPINE MOUNTAIN PASS (Open Rolling Hills, Real Pine Forests & Cheering Roadside Fans!) ──
         [-1, 1].forEach((side) => {
           if (i % 2 === (side > 0 ? 0 : 1)) {
-            const mound = new THREE.Mesh(new THREE.SphereGeometry(28 + (i % 3) * 8, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), hillMatAlpine);
-            mound.scale.set(1.6, 0.45 + (i % 3) * 0.12, 1.3);
-            mound.position.set(side * (HALF_ROAD + 46 + (i % 3) * 14), -2.5, 0);
+            const mound = new THREE.Mesh(makeErodedHillGeo(34 + (i % 3) * 10, 22 + (i % 3) * 9, i * 2.1 + side), hillMatAlpine);
+            mound.position.set(side * (HALF_ROAD + 56 + (i % 3) * 18), -1.8, 0);
             seg.add(mound);
           }
 
@@ -2430,9 +2711,8 @@
           if ((i % 3 === 0 && side === -1) || (i % 3 === 1 && side === 1)) {
             add3DGrandstand(seg, side, HALF_ROAD + 3.8, SEG_LEN - 0.8, steelMat, crowdPanelMat, flashTex);
           } else {
-            const mound = new THREE.Mesh(new THREE.SphereGeometry(26, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), hillMatGP);
-            mound.scale.set(1.5, 0.35, 1.2);
-            mound.position.set(side * (HALF_ROAD + 42), -2.5, 0);
+            const mound = new THREE.Mesh(makeErodedHillGeo(30, 14, i * 1.9 + side), hillMatGP);
+            mound.position.set(side * (HALF_ROAD + 48), -1.8, 0);
             seg.add(mound);
 
             for (let p = 0; p < 2; p++) {
@@ -2532,7 +2812,35 @@
           addGroundedSpectators(seg, -1, HALF_ROAD + 3.1, 0, 9.4, 3.65, Math.PI * 0.24, steelMat, fansMat);
         }
 
+        // Tokyo Bay Living Waterfront (+X): Seawall Piers, Glowing Channel Buoys, Ferries & Container Ships Streaming Past!
+        const seawall = new THREE.Mesh(new THREE.BoxGeometry(6.5, 4.2, SEG_LEN + 0.5), concreteBleacherMat);
+        seawall.position.set(HALF_ROAD + 4.8, -2.0, 0);
+        seg.add(seawall);
+        if (i % 3 === 0) {
+          addOceanVessel(seg, 'ferry', HALF_ROAD + 36 + (i % 2) * 16, 0);
+        } else if (i % 3 === 1) {
+          addOceanVessel(seg, 'container', HALF_ROAD + 92 + (i % 3) * 24, -4);
+        }
+        if (i % 2 === 1) {
+          addOceanVessel(seg, 'buoy', HALF_ROAD + 20 + (i % 3) * 6, (i % 2 === 0 ? 6 : -6));
+        }
+
         if (i % 4 === 1) addSupportedGantry(seg, signLabels[i % signLabels.length], course.neonColors[i % course.neonColors.length], 10.2, 2.5, 10.6, steelMat);
+      }
+
+      // Volumetric Soft Cumulus Cloud Deck overhead on outdoor courses
+      if (i % 3 === 0 && courseIdx !== 3) {
+        const clMat = new THREE.SpriteMaterial({
+          map: cloudCumulusTex,
+          color: courseIdx === 2 ? 0x26385c : (courseIdx === 1 ? 0xffd2b0 : 0xffffff),
+          transparent: true,
+          opacity: courseIdx === 2 ? 0.22 : 0.34,
+          depthWrite: false
+        });
+        const cl = new THREE.Sprite(clMat);
+        cl.position.set(((i % 2 === 0) ? 1 : -1) * (48 + (i % 4) * 26), 68 + (i % 3) * 18, 0);
+        cl.scale.set(110, 44, 1);
+        seg.add(cl);
       }
 
       const initWorldS = state.worldDist + (i - 1) * SEG_LEN;
@@ -2665,14 +2973,14 @@
       const ud = car.userData;
       ud.bodyPaintMat.map = isDeath ? ud.deathLiveryTex : ud.raceLiveryTex;
       ud.bodyPaintMat.color.setHex(0xffffff);
-      ud.bodyPaintMat.roughness = isDeath ? 0.44 : 0.19;
-      ud.bodyPaintMat.metalness = isDeath ? 0.68 : 0.72;
+      ud.bodyPaintMat.roughness = isDeath ? 0.42 : 0.18;
+      ud.bodyPaintMat.metalness = isDeath ? 0.34 : 0.24;
       ud.bodyPaintMat.normalMap = isDeath ? armoredSteelNrm : null;
       if ('clearcoat' in ud.bodyPaintMat) {
-        ud.bodyPaintMat.clearcoat = isDeath ? 0.18 : 1.0;
-        ud.bodyPaintMat.clearcoatRoughness = isDeath ? 0.32 : 0.05;
+        ud.bodyPaintMat.clearcoat = isDeath ? 0.26 : 1.0;
+        ud.bodyPaintMat.clearcoatRoughness = isDeath ? 0.30 : 0.04;
       }
-      ud.bodyPaintMat.envMapIntensity = isDeath ? 1.45 : 1.9;
+      ud.bodyPaintMat.envMapIntensity = isDeath ? 1.35 : 1.75;
       ud.bodyPaintMat.needsUpdate = true;
       if (ud.accentTrimMat) {
         ud.accentTrimMat.color.setHex(isDeath ? ud.rustColor : ud.baseColor);
@@ -2768,6 +3076,28 @@
   function renderLensDroplets(dt) {
     const w = lensCanvas.width, h = lensCanvas.height;
     lensCtx.clearRect(0, 0, w, h);
+    // Speed-linked radial motion blur streaks at high velocity or NOS boost
+    const mphNow = state.speed * 2.23694;
+    if (mphNow > 125 || state.boosting) {
+      const intensity = Math.min(1, ((mphNow - 125) / 110) + (state.boosting ? 0.38 : 0));
+      const cx = w * 0.5, cy = h * 0.46;
+      const maxR = Math.hypot(cx, cy);
+      lensCtx.save();
+      lensCtx.strokeStyle = state.boosting
+        ? `rgba(110, 225, 255, ${(0.18 * intensity).toFixed(3)})`
+        : `rgba(255, 245, 230, ${(0.12 * intensity).toFixed(3)})`;
+      lensCtx.lineWidth = state.boosting ? 2.2 : 1.4;
+      for (let i = 0; i < 22; i++) {
+        const ang = (i / 22) * Math.PI * 2 + Math.sin(state.time * 7 + i) * 0.04;
+        const r0 = maxR * (0.58 + ((i * 19 + Math.floor(state.time * 40)) % 17) * 0.014);
+        const r1 = r0 + maxR * (0.14 + 0.14 * intensity);
+        lensCtx.beginPath();
+        lensCtx.moveTo(cx + Math.cos(ang) * r0, cy + Math.sin(ang) * r0);
+        lensCtx.lineTo(cx + Math.cos(ang) * r1, cy + Math.sin(ang) * r1);
+        lensCtx.stroke();
+      }
+      lensCtx.restore();
+    }
     if (!state.rainOn) return;
     for (let i = 0; i < droplets.length; i++) {
       const d = droplets[i];
@@ -2808,7 +3138,7 @@
     ctx.beginPath(); ctx.arc(cx, cy, r * 0.5, 0, Math.PI * 2); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(cx - r, cy); ctx.lineTo(cx + r, cy); ctx.moveTo(cx, cy - r); ctx.lineTo(cx, cy + r); ctx.stroke();
 
-    const range = 230;
+    const range = 420;
     const ch = Math.cos(state.owHeading), sh = Math.sin(state.owHeading);
     const toRadar = (wx, wz) => {
       const dx = wx - state.owX, dz = wz - state.owZ;
@@ -3284,6 +3614,7 @@
     if (isOW) {
       buildOpenWorldWasteland();
       openWorldGroup.visible = true;
+      tokyoOceanMesh.visible = false;
       buildSkyDome(c);
       scene.fog = new THREE.FogExp2(c.fogColor, c.fogDensity * 0.65);
       ambientLight.color.setHex(c.ambient);
@@ -3716,8 +4047,8 @@
           }
           if (rv.burnTimer <= 0) {
             const spAng = Math.random() * Math.PI * 2;
-            rv.owX = Math.max(-OW_RADIUS + 40, Math.min(OW_RADIUS - 40, state.owX + Math.cos(spAng) * 145));
-            rv.owZ = Math.max(-OW_RADIUS + 40, Math.min(OW_RADIUS - 40, state.owZ + Math.sin(spAng) * 145));
+            rv.owX = Math.max(-OW_RADIUS + 60, Math.min(OW_RADIUS - 60, state.owX + Math.cos(spAng) * 185));
+            rv.owZ = Math.max(-OW_RADIUS + 60, Math.min(OW_RADIUS - 60, state.owZ + Math.sin(spAng) * 185));
             rv.hp = 100; rv.spinAngle = 0; rv.spinVel = 0; rv.owSpeed = 34 + (ri % 4) * 5;
             if (rv.tagSp) updateWarriorTagHp(rv.tagSp, 1.0);
           }
@@ -3760,8 +4091,10 @@
         }
 
         const rGy = getDesertHeight(rv.owX, rv.owZ);
+        const rFx = -Math.sin(rv.owHeading), rFz = -Math.cos(rv.owHeading);
+        const rSlope = getDesertHeight(rv.owX + rFx * 3.5, rv.owZ + rFz * 3.5) - rGy;
         rv.mesh.position.set(rv.owX, rGy, rv.owZ);
-        rv.mesh.rotation.set(0, rv.owHeading + rv.spinAngle, 0);
+        rv.mesh.rotation.set(Math.atan2(rSlope, 3.5) * 0.85, rv.owHeading + rv.spinAngle, 0);
         rv.mesh.userData.wheels.forEach((w) => { w.rotation.x -= rv.owSpeed * dt * 2.2; });
 
         if (state.running && rv.hp > 0 && rv.hitCooldown <= 0 && Math.hypot(rv.owX - state.owX, rv.owZ - state.owZ) < 4.2) {
@@ -3836,9 +4169,13 @@
       }
       state.rank = 1;
     } else {
-    // 1. Update Track & Ribbons
+    // 1. Update Track & Ribbons (+ Live Tokyo Bay GLSL Ocean)
     updateTrackOrigin();
     updateCurvedRoadRibbons();
+    if (tokyoOceanMesh.visible) {
+      tokyoOceanUniforms.uTime.value = state.time;
+      tokyoOceanUniforms.uScroll.value = state.worldDist;
+    }
 
     // 2. Smooth Persistent Scenery Streaming (Zero-Jump Recycling Behind Camera!)
     const totalSpan = NUM_SEGS * SEG_LEN;
@@ -4128,8 +4465,8 @@
     if (state.deathRace) {
       const fwdX = -Math.sin(state.owHeading), fwdZ = -Math.cos(state.owHeading);
       if (skyMesh) {
-        skyMesh.position.set(state.owX, 88, state.owZ);
-        if (skyCapMesh) skyCapMesh.position.set(state.owX, 224, state.owZ);
+        skyMesh.position.set(state.owX, 460, state.owZ);
+        if (skyCapMesh) skyCapMesh.position.set(state.owX, 1045, state.owZ);
       }
       if (state.camMode === 0) {
         const camDist = 8.4;
@@ -4147,8 +4484,8 @@
       }
     } else {
       if (skyMesh) {
-        skyMesh.position.set(0, 88, 0);
-        if (skyCapMesh) skyCapMesh.position.set(0, 224, 0);
+        skyMesh.position.set(0, 460, 0);
+        if (skyCapMesh) skyCapMesh.position.set(0, 1045, 0);
       }
       if (state.camMode === 0) {
         const pyTrack = state.playerX * Math.sin(trackOrigin.bank);
@@ -4236,7 +4573,10 @@
     segWorldS: segments.slice(0, 4).map((s) => Math.round(s.worldS)),
     voiceClips: Object.keys(VOICE_CLIPS).length,
     rivalsCount: rivals.length,
-    owPos: [Math.round(state.owX), Math.round(state.owZ)]
+    owPos: [Math.round(state.owX), Math.round(state.owZ)],
+    owRadius: OW_RADIUS,
+    cameraFar: camera.far,
+    tokyoOceanVisible: tokyoOceanMesh.visible
   });
 
   selectCourse(0, true);
