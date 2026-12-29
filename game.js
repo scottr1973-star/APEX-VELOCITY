@@ -163,7 +163,8 @@
     loadSpriteTex('./assets/sky_gp.jpg'),
     loadSpriteTex('./assets/sky_tokyo.jpg'),
     loadSpriteTex('./assets/sky_wasteland.jpg'),
-    loadSpriteTex('./assets/sky_susten_pass.jpg')
+    loadSpriteTex('./assets/sky_susten_pass.jpg'),
+    loadSpriteTex('./assets/sky_macau_golden.jpg')
   ];
   function loadSkinAtlas(url) {
     const t = texLoader.load(url);
@@ -295,6 +296,24 @@
       hillAmp1: 11.5, hillFreq1: 0.0064, hillAmp2: 4.4, hillFreq2: 0.0142,
       bankScale: 0.34,
       neonColors: [0xffffff, 0xffcc33, 0xff3b1f]
+    }
+,
+    {
+      id: 5,
+      name: 'MACAU GUIA STREET CIRCUIT',
+      skyTop: '#1f4f8e',
+      skyMid: '#7ea2c9',
+      skyHorizon: '#f2c27a',
+      fogColor: 0xc4a47e,
+      fogDensity: 0.00092,
+      ambient: 0xd8c8b4,
+      sunColor: 0xffc86a,
+      sunIntensity: 2.95,
+      defaultRain: false,
+      curveAmp1: 26, curveFreq1: 0.0062, curveAmp2: 15, curveFreq2: 0.0134,
+      hillAmp1: 6.2, hillFreq1: 0.0068, hillAmp2: 2.6, hillFreq2: 0.0148,
+      bankScale: 0.24,
+      neonColors: [0xffcc00, 0xff4422, 0xffffff]
     }
   ];
 
@@ -2947,12 +2966,12 @@
     sunLight.intensity = course.sunIntensity;
 
     groundMat.map = (courseIdx === 3) ? terrainDesertTex : terrainAlpineTex;
-    groundMat.color.setHex(courseIdx === 0 ? 0xd8e2c8 : (courseIdx === 1 ? 0xb8c8a8 : (courseIdx === 3 ? 0xe8c4a4 : (courseIdx === 4 ? 0x8ea07c : 0x222630))));
+    groundMat.color.setHex(courseIdx === 0 ? 0xd8e2c8 : (courseIdx === 1 ? 0xb8c8a8 : (courseIdx === 3 ? 0xe8c4a4 : (courseIdx === 4 ? 0x8ea07c : (courseIdx === 5 ? 0x3b3d42 : 0x222630)))));
     groundMat.emissive.setHex(courseIdx === 3 ? 0x261206 : 0x0b1008);
     groundMat.needsUpdate = true;
     roadMat.map = asphaltRealTex;
-    roadMat.color.setHex(courseIdx === 2 ? 0x707c8e : (courseIdx === 3 ? 0xb89478 : (courseIdx === 4 ? 0x626a76 : 0xc8ced6)));
-    roadMat.roughness = (courseIdx === 2 || state.rainOn) ? 0.22 : (courseIdx === 3 ? 0.84 : (courseIdx === 4 ? 0.52 : 0.64));
+    roadMat.color.setHex(courseIdx === 2 ? 0x707c8e : (courseIdx === 3 ? 0xb89478 : (courseIdx === 4 ? 0x626a76 : (courseIdx === 5 ? 0x5c6068 : 0xc8ced6))));
+    roadMat.roughness = (courseIdx === 2 || state.rainOn) ? 0.22 : (courseIdx === 3 ? 0.84 : (courseIdx === 4 ? 0.52 : (courseIdx === 5 ? 0.44 : 0.64)));
     roadMat.needsUpdate = true;
     barrierGlassL.visible = (courseIdx === 2);
     barrierGlassR.visible = false;
@@ -2960,6 +2979,7 @@
     shoulderR.visible = (courseIdx !== 2);
 
     if (courseIdx === 0 || courseIdx === 4) { reflMat.color.setHex(0xfff6e6); reflMat.opacity = state.rainOn ? 0.38 : 0.12; }
+    else if (courseIdx === 5) { reflMat.color.setHex(0xffd288); reflMat.opacity = state.rainOn ? 0.40 : 0.16; }
     else if (courseIdx === 1) { reflMat.color.setHex(0xffd2a0); reflMat.opacity = state.rainOn ? 0.42 : 0.18; }
     else if (courseIdx === 3) { reflMat.color.setHex(0xff9944); reflMat.opacity = 0.08; }
     else { reflMat.color.setHex(0xffffff); reflMat.opacity = 0.56; }
@@ -2993,6 +3013,24 @@
     const snowPoleWhiteMat = new THREE.MeshBasicMaterial({ color: 0xf4f6f8 });
     const snowPoleRedMat = new THREE.MeshBasicMaterial({ color: 0xe62b1e });
     const tunnelLampMat = new THREE.MeshBasicMaterial({ color: 0xffd27a });
+    const macauArmcoTex = texLoader.load('./assets/textures/tex_macau_armco.jpg');
+    macauArmcoTex.colorSpace = THREE.SRGBColorSpace;
+    macauArmcoTex.wrapS = macauArmcoTex.wrapT = THREE.RepeatWrapping;
+    macauArmcoTex.repeat.set(3, 1);
+    const macauArmcoNrm = texLoader.load('./assets/textures/tex_macau_armco_normal.jpg');
+    macauArmcoNrm.wrapS = macauArmcoNrm.wrapT = THREE.RepeatWrapping;
+    macauArmcoNrm.repeat.set(3, 1);
+    const macauArmcoMat = new THREE.MeshStandardMaterial({
+      map: macauArmcoTex, normalMap: macauArmcoNrm, normalScale: new THREE.Vector2(1.25, 1.25),
+      color: 0xffffff, roughness: 0.46, metalness: 0.54
+    });
+    const macauFenceMat = new THREE.MeshBasicMaterial({ color: 0x26292e, transparent: true, opacity: 0.42, wireframe: true, side: THREE.DoubleSide });
+    const macauFacadeMats = [
+      new THREE.MeshStandardMaterial({ color: 0xc9b498, roughness: 0.85, metalness: 0.08 }),
+      new THREE.MeshStandardMaterial({ color: 0x8ea0a4, roughness: 0.82, metalness: 0.12 }),
+      new THREE.MeshStandardMaterial({ color: 0xbfa08a, roughness: 0.86, metalness: 0.06 }),
+      new THREE.MeshStandardMaterial({ map: skyscraperPhotoTex, color: 0xe6dac8, roughness: 0.42, metalness: 0.35 })
+    ];
     const footMat = new THREE.MeshStandardMaterial({ color: 0x6c727c, roughness: 0.88, metalness: 0.12 });
     function addSupportedGantry(seg, label, colorHex, signW, signH, beamY, beamMat) {
       const span = ROAD_W + 6.8;
@@ -3283,6 +3321,63 @@
           }
 
           if (i % 7 === 0) addSupportedGantry(seg, 'SUSTEN PASS • 2224M', 0xffcc33, 10.2, 2.6, 9.6, steelMat);
+        }
+
+      } else if (courseIdx === 5) {
+        // ── COURSE 5: MACAU GUIA STREET CIRCUIT (Yellow-Black Armco Guardrails, Catch Fencing, Footbridges & Tight Urban Canyon!) ──
+        [-1, 1].forEach((side) => {
+          // Signature Macau Guia double-height yellow-and-black striped Armco steel barriers right against the road!
+          const armco = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.85, SEG_LEN + 0.4), macauArmcoMat);
+          armco.position.set(side * (HALF_ROAD + 1.55), 0.92, 0);
+          seg.add(armco);
+
+          // High steel debris catch-fencing behind Armco barriers on fast stretches
+          if (i % 3 !== 0) {
+            const fence = new THREE.Mesh(new THREE.PlaneGeometry(SEG_LEN + 0.2, 4.2), macauFenceMat);
+            fence.rotation.y = Math.PI * 0.5;
+            fence.position.set(side * (HALF_ROAD + 1.78), 3.7, 0);
+            seg.add(fence);
+            const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, 4.6, 0.12), steelMat);
+            post.position.set(side * (HALF_ROAD + 1.82), 3.2, 0);
+            seg.add(post);
+          }
+
+          // Tight Macau colonial/apartment blocks & high-rise towers framing the golden-hour street canyon
+          const h = 24 + ((i * 17 + (side > 0 ? 11 : 3)) % 38);
+          const w = 14 + (i % 3) * 4.5;
+          const bMat = macauFacadeMats[(i + (side > 0 ? 1 : 0)) % macauFacadeMats.length];
+          const bld = new THREE.Mesh(new THREE.BoxGeometry(w, h, SEG_LEN - 1.2), bMat);
+          bld.position.set(side * (HALF_ROAD + 5.8 + w * 0.5), h * 0.5, 0);
+          seg.add(bld);
+
+          // Occasional stone retaining wall on lower slope (historic Guia Hill section)
+          if (i % 4 === 1 && side === -1) {
+            const wall = new THREE.Mesh(new THREE.BoxGeometry(2.6, 7.5, SEG_LEN + 0.4), sustenGraniteMat);
+            wall.position.set(-(HALF_ROAD + 3.4), 3.75, 0);
+            seg.add(wall);
+          }
+
+          // Subtropical street trees peeking above barriers
+          if (i % 3 === 1) {
+            const tm = treeMats[(i + (side > 0 ? 1 : 0)) % treeMats.length];
+            const th = 9.5 + (i % 3) * 1.4;
+            const tree = new THREE.Mesh(new THREE.PlaneGeometry(th * 0.62, th), tm);
+            tree.position.set(side * (HALF_ROAD + 4.4), th * 0.55 + 1.2, 0);
+            seg.add(tree);
+          }
+        });
+
+        // Signature Macau pedestrian footbridges & yellow sponsor gantries overhead
+        if (i % 5 === 2) {
+          addSupportedGantry(seg, 'MACAU GUIA GP', 0xffcc00, 10.6, 2.5, 8.8, steelMat);
+        }
+        if (i % 6 === 4) {
+          const bridge = new THREE.Mesh(new THREE.BoxGeometry(ROAD_W + 10.0, 2.4, 3.2), macauFacadeMats[0]);
+          bridge.position.set(0, 7.6, 0);
+          seg.add(bridge);
+        }
+        if (i % 5 === 0) {
+          addTracksideSponsorBoard(seg, (i % 10 === 0) ? 1 : -1, HALF_ROAD + 4.2, Math.floor(i / 5), steelMat);
         }
 
       } else {
@@ -4201,7 +4296,8 @@
     } else {
       openWorldGroup.visible = false;
       ambientLight.groundColor.setHex(0x1a1e30);
-      sunLight.position.set(45, 70, -60);
+      if (state.courseIdx === 5) sunLight.position.set(14, 18, -140);
+      else sunLight.position.set(45, 70, -60);
       buildCourseScenery(state.courseIdx);
       updateTrackOrigin();
       updateCurvedRoadRibbons();
@@ -4288,6 +4384,7 @@
     if (k === 'Digit3') selectCourse(2, false);
     if (k === 'Digit4') selectCourse(3, false);
     if (k === 'Digit5') selectCourse(4, false);
+    if (k === 'Digit6') selectCourse(5, false);
   });
 
   window.addEventListener('keyup', (e) => {

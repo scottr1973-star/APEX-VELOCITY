@@ -1,8 +1,8 @@
-const CACHE_NAME = 'apex-velocity-v11-0-susten-pass-glamis-dunes';
+const CACHE_NAME = 'apex-velocity-v11-1-macau-guia-susten-glamis';
 const ASSETS = [
   './',
   './index.html',
-  './game.js?v=11.0',
+  './game.js?v=11.1',
   './three_with_gltf.min.js?v=10.0',
   './manifest.webmanifest',
   './icons/icon-192.png',
@@ -29,6 +29,9 @@ const ASSETS = [
   './assets/sky_tokyo.jpg',
   './assets/sky_wasteland.jpg',
   './assets/sky_susten_pass.jpg',
+  './assets/sky_macau_golden.jpg',
+  './assets/textures/tex_macau_armco.jpg',
+  './assets/textures/tex_macau_armco_normal.jpg',
   './assets/textures/tex_susten_granite_cliff.jpg',
   './assets/textures/tex_susten_granite_cliff_normal.jpg',
   './assets/terrain_alpine.jpg',
