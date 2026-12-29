@@ -1,8 +1,8 @@
-const CACHE_NAME = 'apex-velocity-v11-1-macau-guia-susten-glamis';
+const CACHE_NAME = 'apex-velocity-v11-2-macau-cards-varied-clouds';
 const ASSETS = [
   './',
   './index.html',
-  './game.js?v=11.1',
+  './game.js?v=11.2',
   './three_with_gltf.min.js?v=10.0',
   './manifest.webmanifest',
   './icons/icon-192.png',
@@ -37,6 +37,8 @@ const ASSETS = [
   './assets/terrain_alpine.jpg',
   './assets/terrain_desert.jpg',
   './assets/cloud_cumulus_real.png',
+  './assets/cloud_wispy_cirrus.png',
+  './assets/cloud_altocumulus_puff.png',
   './assets/tex_volcanic_asphalt_nrm.jpg',
   './assets/tex_volcanic_asphalt.jpg',
   './assets/tex_concrete_ruin_nrm.jpg',

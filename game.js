@@ -136,6 +136,9 @@
   const crackedAsphaltTex = loadPhotoTex('./assets/tex_volcanic_asphalt.jpg', true, 3, 28);
   const crackedAsphaltNrm = loadPhotoTex('./assets/tex_volcanic_asphalt_nrm.jpg', false, 3, 28);
   const cloudCumulusTex = loadSpriteTex('./assets/cloud_cumulus_real.png');
+  const cloudCirrusTex = loadSpriteTex('./assets/cloud_wispy_cirrus.png');
+  const cloudAltoTex = loadSpriteTex('./assets/cloud_altocumulus_puff.png');
+  const cloudDeckTexList = [cloudCumulusTex, cloudCirrusTex, cloudAltoTex];
   const fireExplosionTex = loadSpriteTex('./assets/fire_explosion.png');
   const smokeCloudTex = loadSpriteTex('./assets/smoke_cloud.png');
   const playerCarTex = loadSpriteTex('./assets/car_player.png');
@@ -3138,13 +3141,7 @@
         if (i % 5 === 2) addSupportedGantry(seg, (i % 10 === 2) ? 'ALPINE GT LIVE' : 'APEX VELOCITY', 0xff5a1f, 9.8, 3.0, 9.6, steelMat);
         if (i % 5 === 0) addTracksideSponsorBoard(seg, (i % 10 === 0) ? 1 : -1, HALF_ROAD + 7.5, Math.floor(i / 5), steelMat);
 
-        if (i % 4 === 1) {
-          const mist = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeCloudTex, color: 0xeef5ff, transparent: true, opacity: 0.22, depthWrite: false }));
-          mist.position.set((i % 2 === 0 ? 1 : -1) * (HALF_ROAD + 36), 6.5, 0);
-          mist.scale.set(42, 16, 1);
-          seg.add(mist);
-          fogBanks.push({ sp: mist, baseX: mist.position.x, phase: i * 1.1 });
-        }
+        // v11.2: Removed repetitive Alpine mist pop-ups for clean crisp glacier visibility
 
       } else if (courseIdx === 1) {
         // ── COURSE 1: GRAND PRIX CIRCUIT (Open European Twilight Circuit, Real F1 Grandstands, Fans & Pines) ──
@@ -3442,18 +3439,21 @@
         if (i % 5 === 2) addTracksideSponsorBoard(seg, -1, HALF_ROAD + 8.6, Math.floor(i / 5) + 2, steelMat);
       }
 
-      // Volumetric Soft Cumulus Cloud Deck overhead on outdoor courses
-      if (i % 3 === 0 && courseIdx !== 3) {
+      // v11.2: Occasional varied high-altitude clouds (rare spacing + 3 distinct DSLR cloud sprites!)
+      if ((i % 10 === 2 || i % 13 === 7) && courseIdx !== 3) {
+        const clTex = cloudDeckTexList[(i * 7 + courseIdx) % cloudDeckTexList.length];
         const clMat = new THREE.SpriteMaterial({
-          map: cloudCumulusTex,
-          color: courseIdx === 2 ? 0x26385c : (courseIdx === 1 ? 0xffd2b0 : 0xffffff),
+          map: clTex,
+          color: courseIdx === 2 ? 0x26385c : (courseIdx === 1 ? 0xffd2b0 : (courseIdx === 5 ? 0xffe4b8 : 0xffffff)),
           transparent: true,
-          opacity: courseIdx === 2 ? 0.22 : 0.34,
+          opacity: courseIdx === 2 ? 0.16 : 0.26,
           depthWrite: false
         });
         const cl = new THREE.Sprite(clMat);
-        cl.position.set(((i % 2 === 0) ? 1 : -1) * (48 + (i % 4) * 26), 68 + (i % 3) * 18, 0);
-        cl.scale.set(110, 44, 1);
+        const sideCl = ((i % 2 === 0) ? 1 : -1);
+        cl.position.set(sideCl * (72 + (i % 4) * 32), 88 + (i % 3) * 24, 0);
+        const cw = 95 + (i % 4) * 28;
+        cl.scale.set(cw, cw * (0.30 + (i % 3) * 0.08), 1);
         seg.add(cl);
       }
 
