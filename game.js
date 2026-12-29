@@ -162,7 +162,8 @@
     loadSpriteTex('./assets/sky_alpine.jpg'),
     loadSpriteTex('./assets/sky_gp.jpg'),
     loadSpriteTex('./assets/sky_tokyo.jpg'),
-    loadSpriteTex('./assets/sky_wasteland.jpg')
+    loadSpriteTex('./assets/sky_wasteland.jpg'),
+    loadSpriteTex('./assets/sky_susten_pass.jpg')
   ];
   function loadSkinAtlas(url) {
     const t = texLoader.load(url);
@@ -264,19 +265,36 @@
       id: 3,
       name: 'FURY DUNES — GLAMIS OPEN WORLD',
       deathRace: true,
-      skyTop: '#144b96',
-      skyMid: '#4f92d6',
-      skyHorizon: '#e8d7b8',
-      fogColor: 0xdccbb0,
-      fogDensity: 0.00026,
-      ambient: 0xffe6c2,
-      sunColor: 0xfff0cc,
-      sunIntensity: 2.75,
+      skyTop: '#1964c4',
+      skyMid: '#68a9e8',
+      skyHorizon: '#e9dec8',
+      fogColor: 0xe6d8c0,
+      fogDensity: 0.00020,
+      ambient: 0xc8daf0,
+      sunColor: 0xffe4a8,
+      sunIntensity: 3.15,
       defaultRain: false,
       curveAmp1: 21, curveFreq1: 0.0046, curveAmp2: 11, curveFreq2: 0.0102,
       hillAmp1: 7.4, hillFreq1: 0.0062, hillAmp2: 3.2, hillFreq2: 0.0132,
       bankScale: 0.26,
       neonColors: [0xff5500, 0xffaa00, 0xff2200]
+    },
+    {
+      id: 4,
+      name: 'SUSTEN PASS — SWISS ALPS',
+      skyTop: '#1d5eb5',
+      skyMid: '#68a9e6',
+      skyHorizon: '#dceaf6',
+      fogColor: 0xbcd0e2,
+      fogDensity: 0.00068,
+      ambient: 0xdcecff,
+      sunColor: 0xfff8ea,
+      sunIntensity: 2.55,
+      defaultRain: false,
+      curveAmp1: 28, curveFreq1: 0.0056, curveAmp2: 14, curveFreq2: 0.0118,
+      hillAmp1: 11.5, hillFreq1: 0.0064, hillAmp2: 4.4, hillFreq2: 0.0142,
+      bankScale: 0.34,
+      neonColors: [0xffffff, 0xffcc33, 0xff3b1f]
     }
   ];
 
@@ -1906,6 +1924,31 @@
       muzzleLight.position.set(0, 1.15, -carLen * 0.92);
       armorGroup.add(muzzleLight);
     }
+    // v11.0 Glamis / Silver Lake Tall Flexible Orange Safety Whip Flag (for Fury World dunes!)
+    const whipPivot = new THREE.Group();
+    whipPivot.position.set(carW * 0.44, 0.88, carLen * 0.36);
+    const whipPole = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.018, 0.032, 3.4, 6),
+      new THREE.MeshStandardMaterial({ color: 0xe6e8ec, roughness: 0.4, metalness: 0.25 })
+    );
+    whipPole.position.y = 1.7;
+    const flagShape = new THREE.BufferGeometry();
+    flagShape.setAttribute('position', new THREE.Float32BufferAttribute([
+      0, 3.35, 0,   0, 2.75, 0,   0, 3.05, 0.85
+    ], 3));
+    flagShape.computeVertexNormals();
+    const whipFlagMesh = new THREE.Mesh(
+      flagShape,
+      new THREE.MeshBasicMaterial({ color: 0xff5a12, side: THREE.DoubleSide })
+    );
+    const whipTip = new THREE.Mesh(
+      new THREE.SphereGeometry(0.055, 6, 6),
+      new THREE.MeshBasicMaterial({ color: 0xff8822 })
+    );
+    whipTip.position.y = 3.42;
+    whipPivot.add(whipPole, whipFlagMesh, whipTip);
+    armorGroup.add(whipPivot);
+
     armorGroup.visible = false;
     group.add(armorGroup);
 
@@ -1924,13 +1967,44 @@
       wheels, flames, brakeLight, brakeHalos: [brakeHaloL, brakeHaloR],
       bodyPaintMat, accentTrimMat, raceLiveryTex, deathLiveryTex,
       baseColor: paintHex, rustColor: prof.rust,
-      turretGroup: armorGroup, muzzleSprites, muzzleLight
+      turretGroup: armorGroup, muzzleSprites, muzzleLight, whipPivot
     };
     return group;
   }
 
   const playerCar = createHypercar(0xd91c24, true);
   scene.add(playerCar);
+
+  // v11.0 Crisp Sun-Cast Dynamic Ground Shadow for Airborne Glamis Dune Jumps
+  function makeVehicleShadowTex() {
+    const c = document.createElement('canvas'); c.width = 128; c.height = 256;
+    const ctx = c.getContext('2d');
+    const grd = ctx.createRadialGradient(64, 128, 16, 64, 128, 62);
+    grd.addColorStop(0.0, 'rgba(18, 14, 12, 0.88)');
+    grd.addColorStop(0.55, 'rgba(22, 17, 14, 0.68)');
+    grd.addColorStop(0.85, 'rgba(28, 22, 18, 0.22)');
+    grd.addColorStop(1.0, 'rgba(28, 22, 18, 0.0)');
+    ctx.save();
+    ctx.scale(1.0, 2.0);
+    ctx.fillStyle = grd;
+    ctx.fillRect(0, 0, 128, 128);
+    ctx.restore();
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
+  const vehicleShadowTex = makeVehicleShadowTex();
+  function createVehicleShadowMesh() {
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.2, 6.2),
+      new THREE.MeshBasicMaterial({ map: vehicleShadowTex, transparent: true, opacity: 0.82, depthWrite: false })
+    );
+    m.rotation.x = -Math.PI * 0.5;
+    m.visible = false;
+    scene.add(m);
+    return m;
+  }
+  const playerShadowMesh = createVehicleShadowMesh();
 
   // ── 9 Rival Hypercars / Open-World Wasteland Warriors! ────────────────────
   const RIVAL_COLORS = [0x00a8ff, 0xffaa14, 0x1ee688, 0xe8edf5, 0x9b4dff, 0xff3b7f, 0x26d8d8, 0xff6220, 0x76e030];
@@ -1987,6 +2061,7 @@
     const initAng = (i / 9) * Math.PI * 2;
     const initRad = 65 + (i % 3) * 48;
     rivals.push({
+      shadowMesh: createVehicleShadowMesh(),
       mesh: car,
       tagSp,
       warriorName: WARRIOR_NAMES[i],
@@ -2165,8 +2240,8 @@
     }
     gGeo.computeVertexNormals();
     const gMat = new THREE.MeshStandardMaterial({
-      map: glamisSandTex, normalMap: glamisSandNrm, normalScale: new THREE.Vector2(1.15, 1.15),
-      color: 0xf6dfba, roughness: 0.90, metalness: 0.02
+      map: glamisSandTex, normalMap: glamisSandNrm, normalScale: new THREE.Vector2(1.95, 1.95),
+      color: 0xf7e3c2, roughness: 0.92, metalness: 0.01
     });
     const terrainMesh = new THREE.Mesh(gGeo, gMat);
     terrainMesh.frustumCulled = false;
@@ -2177,8 +2252,8 @@
     trailTex.needsUpdate = true;
     trailTex.repeat.set(36, 4);
     const trailMat = new THREE.MeshStandardMaterial({
-      map: trailTex, normalMap: glamisSandNrm, normalScale: new THREE.Vector2(1.15, 1.15),
-      color: 0xd9b382, roughness: 0.94, metalness: 0.01
+      map: trailTex, normalMap: glamisSandNrm, normalScale: new THREE.Vector2(2.05, 2.05),
+      color: 0xdab88b, roughness: 0.94, metalness: 0.01
     });
     const ringGeo = new THREE.RingGeometry(126, 148, 96, 1);
     ringGeo.rotateX(-Math.PI / 2);
@@ -2300,6 +2375,26 @@
           const spec = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 2.3), fansMatDune);
           spec.position.set(fx + side * 2.8, fy + 1.15, fz);
           spec.rotation.y = side > 0 ? -Math.PI * 0.48 : Math.PI * 0.48;
+          openWorldGroup.add(spec);
+        }
+      }
+    }
+    // Second Glamis / Silver Lake steep sand-wall orange snow-fence spectator chute on the eastern dune bowl
+    for (const side of [-1, 1]) {
+      for (let s = 0; s < 12; s++) {
+        const fx = 210 + s * 11.2;
+        const fz = side * (32 + s * 1.2) - 45;
+        const fy = getDesertHeight(fx, fz);
+        const panel = new THREE.Mesh(new THREE.PlaneGeometry(11.0, 1.35), fenceMat);
+        panel.position.set(fx, fy + 0.72, fz);
+        panel.rotation.y = side * 0.10;
+        const stake = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.65, 6), postMat);
+        stake.position.set(fx, fy + 0.82, fz);
+        openWorldGroup.add(panel, stake);
+        if (s % 2 === 0) {
+          const spec = new THREE.Mesh(new THREE.PlaneGeometry(7.0, 2.25), fansMatDune);
+          spec.position.set(fx, fy + 1.15, fz + side * 2.8);
+          spec.rotation.y = side > 0 ? Math.PI : 0;
           openWorldGroup.add(spec);
         }
       }
@@ -2852,19 +2947,19 @@
     sunLight.intensity = course.sunIntensity;
 
     groundMat.map = (courseIdx === 3) ? terrainDesertTex : terrainAlpineTex;
-    groundMat.color.setHex(courseIdx === 0 ? 0xd8e2c8 : (courseIdx === 1 ? 0xb8c8a8 : (courseIdx === 3 ? 0xe8c4a4 : 0x222630)));
+    groundMat.color.setHex(courseIdx === 0 ? 0xd8e2c8 : (courseIdx === 1 ? 0xb8c8a8 : (courseIdx === 3 ? 0xe8c4a4 : (courseIdx === 4 ? 0x8ea07c : 0x222630))));
     groundMat.emissive.setHex(courseIdx === 3 ? 0x261206 : 0x0b1008);
     groundMat.needsUpdate = true;
     roadMat.map = asphaltRealTex;
-    roadMat.color.setHex(courseIdx === 2 ? 0x707c8e : (courseIdx === 3 ? 0xb89478 : 0xc8ced6));
-    roadMat.roughness = (courseIdx === 2 || state.rainOn) ? 0.22 : (courseIdx === 3 ? 0.84 : 0.64);
+    roadMat.color.setHex(courseIdx === 2 ? 0x707c8e : (courseIdx === 3 ? 0xb89478 : (courseIdx === 4 ? 0x626a76 : 0xc8ced6)));
+    roadMat.roughness = (courseIdx === 2 || state.rainOn) ? 0.22 : (courseIdx === 3 ? 0.84 : (courseIdx === 4 ? 0.52 : 0.64));
     roadMat.needsUpdate = true;
     barrierGlassL.visible = (courseIdx === 2);
     barrierGlassR.visible = false;
     tokyoOceanMesh.visible = (courseIdx === 2);
     shoulderR.visible = (courseIdx !== 2);
 
-    if (courseIdx === 0) { reflMat.color.setHex(0xfff4dd); reflMat.opacity = state.rainOn ? 0.38 : 0.10; }
+    if (courseIdx === 0 || courseIdx === 4) { reflMat.color.setHex(0xfff6e6); reflMat.opacity = state.rainOn ? 0.38 : 0.12; }
     else if (courseIdx === 1) { reflMat.color.setHex(0xffd2a0); reflMat.opacity = state.rainOn ? 0.42 : 0.18; }
     else if (courseIdx === 3) { reflMat.color.setHex(0xff9944); reflMat.opacity = 0.08; }
     else { reflMat.color.setHex(0xffffff); reflMat.opacity = 0.56; }
@@ -2878,6 +2973,26 @@
     const fansMat = new THREE.MeshBasicMaterial({ map: roadsideFansTex, transparent: true, alphaTest: 0.16, side: THREE.DoubleSide });
     const hillMatAlpine = new THREE.MeshStandardMaterial({ map: terrainAlpineTex, color: 0xcbd8b8, roughness: 0.95, metalness: 0.01 });
     const hillMatGP = new THREE.MeshStandardMaterial({ map: terrainAlpineTex, color: 0x9cb48c, roughness: 0.93, metalness: 0.02 });
+    const sustenTex = texLoader.load('./assets/textures/tex_susten_granite_cliff.jpg');
+    sustenTex.colorSpace = THREE.SRGBColorSpace;
+    sustenTex.wrapS = sustenTex.wrapT = THREE.RepeatWrapping;
+    sustenTex.repeat.set(2.5, 2.5);
+    const sustenNrm = texLoader.load('./assets/textures/tex_susten_granite_cliff_normal.jpg');
+    sustenNrm.wrapS = sustenNrm.wrapT = THREE.RepeatWrapping;
+    sustenNrm.repeat.set(2.5, 2.5);
+    const sustenGraniteMat = new THREE.MeshStandardMaterial({
+      map: sustenTex, normalMap: sustenNrm, normalScale: new THREE.Vector2(1.45, 1.45),
+      color: 0xd8d6d0, roughness: 0.92, metalness: 0.04
+    });
+    const sustenTunnelMat = new THREE.MeshStandardMaterial({
+      map: sustenTex, normalMap: sustenNrm, normalScale: new THREE.Vector2(1.3, 1.3),
+      color: 0x45484e, roughness: 0.95, metalness: 0.04, side: THREE.DoubleSide
+    });
+    const swissBollardMat = new THREE.MeshStandardMaterial({ color: 0xc2c5c8, roughness: 0.88, metalness: 0.05 });
+    const swissRailMat = new THREE.MeshStandardMaterial({ color: 0x9aa2ac, roughness: 0.42, metalness: 0.72 });
+    const snowPoleWhiteMat = new THREE.MeshBasicMaterial({ color: 0xf4f6f8 });
+    const snowPoleRedMat = new THREE.MeshBasicMaterial({ color: 0xe62b1e });
+    const tunnelLampMat = new THREE.MeshBasicMaterial({ color: 0xffd27a });
     const footMat = new THREE.MeshStandardMaterial({ color: 0x6c727c, roughness: 0.88, metalness: 0.12 });
     function addSupportedGantry(seg, label, colorHex, signW, signH, beamY, beamMat) {
       const span = ROAD_W + 6.8;
@@ -3073,6 +3188,101 @@
           dust.scale.set(46, 18, 1);
           seg.add(dust);
           fogBanks.push({ sp: dust, baseX: dust.position.x, phase: i * 1.3 });
+        }
+
+      } else if (courseIdx === 4) {
+        // ── COURSE 4: SUSTEN PASS — SWISS ALPS (Rock-Cut Granite Tunnels, Right Cliffs & Open Left Glacial Valley!) ──
+        const isTunnel = (i % 9 === 3 || i % 9 === 4);
+        const isTunnelEntrance = (i % 9 === 3);
+        const isTunnelExit = (i % 9 === 4);
+
+        // RIGHT (+X): Towering Raw Swiss Granite Rock-Cut Cliff Face & Dry-Stone Retaining Wall
+        const cliffH = isTunnel ? 38 : (26 + (i % 4) * 8);
+        const cliffW = 24 + (i % 3) * 6;
+        const cliff = new THREE.Mesh(makeCanyonCliffGeo(cliffW, cliffH, SEG_LEN + 2.4, i * 2.7 + 1.3), sustenGraniteMat);
+        cliff.position.set(HALF_ROAD + 3.8 + cliffW * 0.42, cliffH * 0.46 - 1.5, 0);
+        seg.add(cliff);
+
+        const retainingWall = new THREE.Mesh(new THREE.BoxGeometry(2.4, 3.6, SEG_LEN + 0.6), sustenGraniteMat);
+        retainingWall.position.set(HALF_ROAD + 2.8, 1.6, 0);
+        seg.add(retainingWall);
+
+        if (isTunnel) {
+          // Real Rock-Cut Arched Swiss Alpine Mountain Tunnel wrapping over the roadway!
+          const archR = HALF_ROAD + 3.1;
+          const archGeo = new THREE.CylinderGeometry(archR, archR, SEG_LEN + 0.8, 18, 1, true, 0, Math.PI);
+          archGeo.rotateZ(Math.PI * 0.5);
+          archGeo.rotateY(Math.PI * 0.5);
+          const archMesh = new THREE.Mesh(archGeo, sustenTunnelMat);
+          archMesh.position.set(0, 0.2, 0);
+          seg.add(archMesh);
+
+          // Thick rugged granite mountain overburden capping the tunnel roof
+          const capRock = new THREE.Mesh(makeCanyonCliffGeo(ROAD_W + 18, 14, SEG_LEN + 1.8, i * 4.1), sustenGraniteMat);
+          capRock.position.set(4.5, archR + 4.8, 0);
+          seg.add(capRock);
+
+          // Warm amber sodium tunnel ceiling lamps along arch crown
+          for (const lz of [-SEG_LEN * 0.26, SEG_LEN * 0.26]) {
+            const lamp = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.24, 0.55), tunnelLampMat);
+            lamp.position.set(0, archR - 0.35, lz);
+            seg.add(lamp);
+          }
+
+          // Heavy concrete/granite tunnel portal rings at entrance & exit
+          if (isTunnelEntrance || isTunnelExit) {
+            const zPort = isTunnelEntrance ? (SEG_LEN * 0.48) : (-SEG_LEN * 0.48);
+            const portalRing = new THREE.Mesh(
+              new THREE.TorusGeometry(archR + 0.25, 0.78, 8, 20, Math.PI),
+              swissBollardMat
+            );
+            portalRing.position.set(0, 0.2, zPort);
+            seg.add(portalRing);
+          }
+        } else {
+          // LEFT (-X): 100% Open Swiss Glacial Valley Drop-Off lined with Chunky Stone Bollards, Guardrails & Snow Poles!
+          for (let b = -1; b <= 1; b++) {
+            const bz = b * (SEG_LEN * 0.33);
+            const bollard = new THREE.Mesh(new THREE.BoxGeometry(0.68, 1.05, 0.62), swissBollardMat);
+            bollard.position.set(-(HALF_ROAD + 2.2), 0.52, bz);
+            seg.add(bollard);
+          }
+          const railBeam = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.32, SEG_LEN + 0.2), swissRailMat);
+          railBeam.position.set(-(HALF_ROAD + 1.95), 0.72, 0);
+          seg.add(railBeam);
+
+          // Red-and-white Swiss alpine snow-depth marker poles on both shoulders
+          if (i % 2 === 0) {
+            for (const side of [-1, 1]) {
+              const px = side * (HALF_ROAD + 2.55);
+              const pBot = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 1.8, 6), snowPoleWhiteMat);
+              pBot.position.set(px, 0.9, 0);
+              const pTop = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.058, 0.95, 6), snowPoleRedMat);
+              pTop.position.set(px, 2.25, 0);
+              seg.add(pBot, pTop);
+            }
+          }
+
+          // Alpine spruce trees tucked LOWER down the left valley slope so they frame the drop-off without blocking glaciers!
+          for (let p = 0; p < 2; p++) {
+            const tm = treeMats[(i + p) % treeMats.length];
+            const th = 9.0 + ((i * 3 + p * 4) % 6) * 1.1;
+            const tree = new THREE.Mesh(new THREE.PlaneGeometry(th * 0.56, th), tm);
+            tree.position.set(-(HALF_ROAD + 12.5 + p * 10.5), th * 0.42 - 6.8, -SEG_LEN * 0.25 + p * (SEG_LEN * 0.5));
+            seg.add(tree);
+          }
+
+          // High-visibility Swiss hairpin chevron marker on outer left bends
+          if (i % 4 === 1) {
+            const chevPost = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 2.1, 6), steelMat);
+            chevPost.position.set(-(HALF_ROAD + 2.8), 1.05, 0);
+            const chevSign = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.85, 1.35), new THREE.MeshBasicMaterial({ color: 0xffcc00 }));
+            chevSign.position.set(-(HALF_ROAD + 2.74), 1.95, 0);
+            chevSign.rotation.y = Math.PI * 0.28;
+            seg.add(chevPost, chevSign);
+          }
+
+          if (i % 7 === 0) addSupportedGantry(seg, 'SUSTEN PASS • 2224M', 0xffcc33, 10.2, 2.6, 9.6, steelMat);
         }
 
       } else {
@@ -3332,6 +3542,11 @@
       it.sp.material.blending = THREE.NormalBlending;
       it.sp.material.color.setHex(0x3a3230);
       it.grow = 2.3;
+    } else if (type === 'sand') {
+      it.sp.material.map = smokeCloudTex;
+      it.sp.material.blending = THREE.NormalBlending;
+      it.sp.material.color.setHex(0xe8c488);
+      it.grow = 2.55;
     } else {
       // wet tire spray mist
       it.sp.material.map = smokeCloudTex;
@@ -3979,14 +4194,20 @@
       buildSkyDome(c);
       scene.fog = new THREE.FogExp2(c.fogColor, c.fogDensity * 0.65);
       ambientLight.color.setHex(c.ambient);
+      ambientLight.groundColor.setHex(0x6e6258);
       sunLight.color.setHex(c.sunColor);
       sunLight.intensity = c.sunIntensity;
+      sunLight.position.set(118, 29, -54);
     } else {
       openWorldGroup.visible = false;
+      ambientLight.groundColor.setHex(0x1a1e30);
+      sunLight.position.set(45, 70, -60);
       buildCourseScenery(state.courseIdx);
       updateTrackOrigin();
       updateCurvedRoadRibbons();
     }
+    playerShadowMesh.visible = isOW;
+    rivals.forEach((rv) => { if (rv.shadowMesh) rv.shadowMesh.visible = isOW; });
     rivals.forEach((rv) => { if (rv.tagSp) rv.tagSp.visible = isOW; });
     if (resetRace) resetRaceState();
   }
@@ -4066,6 +4287,7 @@
     if (k === 'Digit2') selectCourse(1, false);
     if (k === 'Digit3') selectCourse(2, false);
     if (k === 'Digit4') selectCourse(3, false);
+    if (k === 'Digit5') selectCourse(4, false);
   });
 
   window.addEventListener('keyup', (e) => {
@@ -4399,8 +4621,32 @@
       });
       if (playerCar.userData.brakeLight) playerCar.userData.brakeLight.intensity = state.keys.down ? 10.6 : 4.2;
 
-      if (state.speed > 18 && state.owY <= pGroundY + 0.35 && Math.random() < 0.55) {
-        spawnVfx('smoke', state.owX - fwdX * 2.8, state.owY + 0.4, state.owZ - fwdZ * 2.8, (Math.random() - 0.5) * 2.2, 1.4, (Math.random() - 0.5) * 2.2, 1.5, 0.55, 0.34);
+      // v11.0 Dynamic Sun-Cast Ground Shadow under Player Buggy (stays locked to sand when airborne!)
+      const pAlt = Math.max(0, state.owY - pGroundY);
+      playerShadowMesh.position.set(state.owX - pAlt * 0.45, pGroundY + 0.14, state.owZ + pAlt * 0.22);
+      playerShadowMesh.rotation.set(-Math.PI * 0.5, 0, state.owHeading - state.steer * 0.12 + state.spinAngle);
+      const shScale = 1.0 + Math.min(0.65, pAlt * 0.065);
+      playerShadowMesh.scale.set(shScale, shScale, 1);
+      playerShadowMesh.material.opacity = Math.max(0.24, 0.84 - pAlt * 0.055);
+      if (playerCar.userData.whipPivot) {
+        playerCar.userData.whipPivot.rotation.x = Math.min(0.68, state.speed * 0.011) + Math.sin(state.time * 16) * 0.04;
+        playerCar.userData.whipPivot.rotation.z = state.steer * 0.35 + Math.cos(state.time * 13) * 0.06;
+      }
+      // Dual Rear-Wheel Golden Glamis Sand Rooster-Tail Plumes!
+      if (state.speed > 14 && pAlt <= 0.45 && Math.random() < 0.78) {
+        const rightX = Math.cos(state.owHeading), rightZ = -Math.sin(state.owHeading);
+        for (const sSide of [-0.95, 0.95]) {
+          spawnVfx(
+            'sand',
+            state.owX - fwdX * 2.7 + rightX * sSide,
+            state.owY + 0.35,
+            state.owZ - fwdZ * 2.7 + rightZ * sSide,
+            -fwdX * (state.speed * 0.18) + (Math.random() - 0.5) * 2.4,
+            1.6 + Math.min(2.8, state.speed * 0.045),
+            -fwdZ * (state.speed * 0.18) + (Math.random() - 0.5) * 2.4,
+            1.75 + Math.random() * 0.65, 0.68, 0.48
+          );
+        }
       }
 
       rivals.forEach((rv, ri) => {
@@ -4465,6 +4711,18 @@
         rv.mesh.position.set(rv.owX, rGy, rv.owZ);
         rv.mesh.rotation.set(Math.atan2(rSlope, 3.5) * 0.85, rv.owHeading + rv.spinAngle, 0);
         rv.mesh.userData.wheels.forEach((w) => { w.rotation.x -= rv.owSpeed * dt * 2.2; });
+        if (rv.shadowMesh) {
+          rv.shadowMesh.position.set(rv.owX, rGy + 0.14, rv.owZ);
+          rv.shadowMesh.rotation.set(-Math.PI * 0.5, 0, rv.owHeading + rv.spinAngle);
+          rv.shadowMesh.material.opacity = 0.78;
+        }
+        if (rv.mesh.userData.whipPivot) {
+          rv.mesh.userData.whipPivot.rotation.x = Math.min(0.62, rv.owSpeed * 0.011) + Math.sin(state.time * 14 + ri) * 0.05;
+          rv.mesh.userData.whipPivot.rotation.z = Math.cos(state.time * 11 + ri) * 0.08;
+        }
+        if (rv.hp > 0 && rv.owSpeed > 18 && Math.random() < 0.24) {
+          spawnVfx('sand', rv.owX - rFx * 2.6, rGy + 0.35, rv.owZ - rFz * 2.6, (Math.random() - 0.5) * 1.8, 1.5, (Math.random() - 0.5) * 1.8, 1.6, 0.58, 0.38);
+        }
 
         if (state.running && rv.hp > 0 && rv.hitCooldown <= 0 && Math.hypot(rv.owX - state.owX, rv.owZ - state.owZ) < 4.2) {
           rv.hitCooldown = 1.2;

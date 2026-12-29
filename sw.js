@@ -1,8 +1,8 @@
-const CACHE_NAME = 'apex-velocity-v10-9-glamis-open-dunes-gloss';
+const CACHE_NAME = 'apex-velocity-v11-0-susten-pass-glamis-dunes';
 const ASSETS = [
   './',
   './index.html',
-  './game.js?v=10.0',
+  './game.js?v=11.0',
   './three_with_gltf.min.js?v=10.0',
   './manifest.webmanifest',
   './icons/icon-192.png',
@@ -28,6 +28,9 @@ const ASSETS = [
   './assets/sky_gp.jpg',
   './assets/sky_tokyo.jpg',
   './assets/sky_wasteland.jpg',
+  './assets/sky_susten_pass.jpg',
+  './assets/textures/tex_susten_granite_cliff.jpg',
+  './assets/textures/tex_susten_granite_cliff_normal.jpg',
   './assets/terrain_alpine.jpg',
   './assets/terrain_desert.jpg',
   './assets/cloud_cumulus_real.png',
