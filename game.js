@@ -3138,55 +3138,76 @@
         }
 
       } else if (courseIdx === 4) {
-        // ── COURSE 4: SUSTEN PASS — SWISS ALPS (Rock-Cut Granite Tunnels, Right Cliffs & Open Left Glacial Valley!) ──
-        const isTunnel = (i % 9 === 3 || i % 9 === 4);
-        const isTunnelEntrance = (i % 9 === 3);
-        const isTunnelExit = (i % 9 === 4);
+        // ── COURSE 4: SUSTEN PASS — SWISS ALPS (v11.5: Rare 3 Tunnels Total + Diverse Chalets, Meadows, Cliffs & Stone Viaducts!) ──
+        const tunnelGrp = new THREE.Group();
+        tunnelGrp.userData.isAlpineTunnel = true;
+        tunnelGrp.visible = false;
+        const archR = HALF_ROAD + 3.1;
+        const archGeo = new THREE.CylinderGeometry(archR, archR, SEG_LEN + 0.8, 18, 1, true, 0, Math.PI);
+        archGeo.rotateZ(Math.PI * 0.5);
+        archGeo.rotateY(Math.PI * 0.5);
+        const archMesh = new THREE.Mesh(archGeo, sustenTunnelMat);
+        archMesh.position.set(0, 0.2, 0);
+        const capRock = new THREE.Mesh(makeCanyonCliffGeo(ROAD_W + 18, 14, SEG_LEN + 1.8, i * 4.1), alpineCliffMat);
+        capRock.position.set(4.5, archR + 4.8, 0);
+        tunnelGrp.add(archMesh, capRock);
+        for (const lz of [-SEG_LEN * 0.26, SEG_LEN * 0.26]) {
+          const lamp = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.24, 0.55), tunnelLampMat);
+          lamp.position.set(0, archR - 0.35, lz);
+          tunnelGrp.add(lamp);
+        }
+        const portalRing = new THREE.Mesh(new THREE.TorusGeometry(archR + 0.25, 0.78, 8, 20, Math.PI), swissBollardMat);
+        portalRing.position.set(0, 0.2, SEG_LEN * 0.48);
+        tunnelGrp.add(portalRing);
+        seg.add(tunnelGrp);
 
-        // RIGHT (+X): Towering Raw Swiss Granite Rock-Cut Cliff Face & Dry-Stone Retaining Wall
-        const cliffH = isTunnel ? 38 : (26 + (i % 4) * 8);
-        const cliffW = 24 + (i % 3) * 6;
-        const cliff = new THREE.Mesh(makeCanyonCliffGeo(cliffW, cliffH, SEG_LEN + 2.4, i * 2.7 + 1.3), sustenGraniteMat);
-        cliff.position.set(HALF_ROAD + 3.8 + cliffW * 0.42, cliffH * 0.46 - 1.5, 0);
-        seg.add(cliff);
-
-        const retainingWall = new THREE.Mesh(new THREE.BoxGeometry(2.4, 3.6, SEG_LEN + 0.6), sustenGraniteMat);
-        retainingWall.position.set(HALF_ROAD + 2.8, 1.6, 0);
-        seg.add(retainingWall);
-
-        if (isTunnel) {
-          // Real Rock-Cut Arched Swiss Alpine Mountain Tunnel wrapping over the roadway!
-          const archR = HALF_ROAD + 3.1;
-          const archGeo = new THREE.CylinderGeometry(archR, archR, SEG_LEN + 0.8, 18, 1, true, 0, Math.PI);
-          archGeo.rotateZ(Math.PI * 0.5);
-          archGeo.rotateY(Math.PI * 0.5);
-          const archMesh = new THREE.Mesh(archGeo, sustenTunnelMat);
-          archMesh.position.set(0, 0.2, 0);
-          seg.add(archMesh);
-
-          // Thick rugged granite mountain overburden capping the tunnel roof
-          const capRock = new THREE.Mesh(makeCanyonCliffGeo(ROAD_W + 18, 14, SEG_LEN + 1.8, i * 4.1), sustenGraniteMat);
-          capRock.position.set(4.5, archR + 4.8, 0);
-          seg.add(capRock);
-
-          // Warm amber sodium tunnel ceiling lamps along arch crown
-          for (const lz of [-SEG_LEN * 0.26, SEG_LEN * 0.26]) {
-            const lamp = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.24, 0.55), tunnelLampMat);
-            lamp.position.set(0, archR - 0.35, lz);
-            seg.add(lamp);
-          }
-
-          // Heavy concrete/granite tunnel portal rings at entrance & exit
-          if (isTunnelEntrance || isTunnelExit) {
-            const zPort = isTunnelEntrance ? (SEG_LEN * 0.48) : (-SEG_LEN * 0.48);
-            const portalRing = new THREE.Mesh(
-              new THREE.TorusGeometry(archR + 0.25, 0.78, 8, 20, Math.PI),
-              swissBollardMat
-            );
-            portalRing.position.set(0, 0.2, zPort);
-            seg.add(portalRing);
+        // Diverse Right-Side (+X) Alpine Zones cycling naturally instead of one continuous cliff wall:
+        const zone = i % 5;
+        if (zone === 0 || zone === 3) {
+          // Zone A: Towering fractured DSLR Alpine granite cliff outcrop & low stone wall
+          const cliffH = 22 + (i % 4) * 7;
+          const cliffW = 20 + (i % 3) * 5;
+          const cliff = new THREE.Mesh(makeCanyonCliffGeo(cliffW, cliffH, SEG_LEN + 1.4, i * 2.7 + 1.3), alpineCliffMat);
+          cliff.position.set(HALF_ROAD + 7.5 + cliffW * 0.42, cliffH * 0.46 - 1.5, 0);
+          seg.add(cliff);
+          const lowWall = new THREE.Mesh(new THREE.BoxGeometry(1.8, 2.2, SEG_LEN + 0.4), macauStoneWallMat);
+          lowWall.position.set(HALF_ROAD + 2.8, 0.9, 0);
+          seg.add(lowWall);
+        } else if (zone === 1) {
+          // Zone B: Open sunlit Swiss timber-and-stone Alpine chalet & pine grove
+          const cW = 13 + (i % 2) * 3;
+          const cH = 10.5 + (i % 3) * 2.0;
+          const chalet = new THREE.Mesh(new THREE.BoxGeometry(cW, cH, SEG_LEN - 6.0), alpineChaletMat);
+          chalet.position.set(HALF_ROAD + 16.0 + cW * 0.5, cH * 0.5 - 0.3, 0);
+          const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(cW, SEG_LEN - 4.0) * 0.62, 4.4, 4), alpineCliffMat);
+          roof.rotation.y = Math.PI * 0.25;
+          roof.position.set(chalet.position.x, cH + 1.7, 0);
+          seg.add(chalet, roof);
+          const pine = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 12.8), treeMats[i % treeMats.length]);
+          pine.position.set(HALF_ROAD + 8.5, 6.0, -7.5);
+          seg.add(pine);
+        } else if (zone === 2) {
+          // Zone C: Open sweeping alpine meadow plateau with boulders & spruce cluster
+          const meadowHill = new THREE.Mesh(makeErodedHillGeo(36, 16, i * 1.7), hillMatAlpine);
+          meadowHill.position.set(HALF_ROAD + 46, -1.6, 0);
+          seg.add(meadowHill);
+          for (let p = 0; p < 3; p++) {
+            const tm = treeMats[(i + p) % treeMats.length];
+            const th = 8.5 + ((i * 3 + p * 4) % 6) * 1.1;
+            const tr = new THREE.Mesh(new THREE.PlaneGeometry(th * 0.55, th), tm);
+            tr.position.set(HALF_ROAD + 9.5 + p * 9.0, th * 0.45 - 0.3, -8 + p * 7.5);
+            seg.add(tr);
           }
         } else {
+          // Zone D: Historic stone retaining terrace + guardrail overlook with wide sky view
+          const stoneWall = new THREE.Mesh(new THREE.BoxGeometry(2.2, 4.4, SEG_LEN + 0.4), macauStoneWallMat);
+          stoneWall.position.set(HALF_ROAD + 3.2, 1.9, 0);
+          const alpinePine = new THREE.Mesh(new THREE.PlaneGeometry(6.8, 12.0), treeMats[(i + 1) % treeMats.length]);
+          alpinePine.position.set(HALF_ROAD + 12.0, 5.6, 3.0);
+          seg.add(stoneWall, alpinePine);
+        }
+
+        if (true) {
           // LEFT (-X): 100% Open Swiss Glacial Valley Drop-Off lined with Chunky Stone Bollards, Guardrails & Snow Poles!
           for (let b = -1; b <= 1; b++) {
             const bz = b * (SEG_LEN * 0.33);
@@ -4895,6 +4916,14 @@
       const tr = getLocalTrack(seg.worldS - state.worldDist);
       seg.group.position.set(tr.x, tr.y, tr.z);
       seg.group.rotation.set(tr.pitch, tr.yaw, tr.bank);
+      if (state.courseIdx === 4) {
+        const ws = seg.worldS;
+        const inRareTunnel = (ws > 2580 && ws < 2635) || (ws > 7680 && ws < 7735) || (ws > 12980 && ws < 13035);
+        for (let ci = 0; ci < seg.group.children.length; ci++) {
+          const ch = seg.group.children[ci];
+          if (ch.userData && ch.userData.isAlpineTunnel) ch.visible = inRareTunnel;
+        }
+      }
     }
     if (skyBlimp) {
       const trFar = getLocalTrack(195);

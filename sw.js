@@ -1,8 +1,8 @@
-const CACHE_NAME = 'apex-velocity-v11-4-all-tracks-dslr-pbr';
+const CACHE_NAME = 'apex-velocity-v11-5-alps-rare-tunnels-diverse';
 const ASSETS = [
   './',
   './index.html',
-  './game.js?v=11.4',
+  './game.js?v=11.5',
   './three_with_gltf.min.js?v=10.0',
   './manifest.webmanifest',
   './icons/icon-192.png',
