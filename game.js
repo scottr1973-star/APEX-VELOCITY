@@ -2131,16 +2131,25 @@
     const ridge1 = (1.0 - Math.abs(Math.sin(x * 0.0058 + z * 0.0042))) * 14.5 - 5.5;
     const ridge2 = Math.sin((x - z) * 0.0105) * Math.cos((x + z) * 0.0078) * 6.4;
     const microRipple = Math.sin(x * 0.024 + z * 0.015) * 0.95;
-    // 4 Signature Climbable Glamis Sand Hills & Bowls you can race right up and launch off!
-    const hill1D = Math.hypot((x - 0) * 0.55, z + 245);
-    const hill1  = hill1D < 135 ? Math.pow(Math.cos((hill1D / 135) * Math.PI * 0.5), 1.55) * 28.0 : 0;
-    const hill2D = Math.hypot((x - 520) * 0.60, (z + 420) * 0.72);
-    const hill2  = hill2D < 220 ? Math.pow(Math.cos((hill2D / 220) * Math.PI * 0.5), 1.5) * 34.0 : 0;
-    const hill3D = Math.hypot((x + 620) * 0.65, (z - 360) * 0.65);
-    const hill3  = hill3D < 240 ? Math.pow(Math.cos((hill3D / 240) * Math.PI * 0.5), 1.5) * 36.0 : 0;
-    const hill4D = Math.hypot((x + 340) * 0.58, (z + 780) * 0.62);
-    const hill4  = hill4D < 260 ? Math.pow(Math.cos((hill4D / 260) * Math.PI * 0.5), 1.5) * 38.0 : 0;
-    const dunes = (macroWave + ridge1 + ridge2 + microRipple) * flatBlend + hill1 + hill2 + hill3 + hill4;
+    // v11.4: 6 HUGE Natural Glamis Dune Jump Crests & Drop Bowls ("butterfly in stomach" natural terrain jumps!)
+    const j1D = Math.hypot((x - 0) * 0.68, z + 205);
+    const j1  = j1D < 110 ? Math.pow(Math.cos((j1D / 110) * Math.PI * 0.5), 1.35) * 38.0 : 0;
+    const j2D = Math.hypot((x - 420) * 0.62, (z + 360) * 0.78);
+    const j2  = j2D < 145 ? Math.pow(Math.cos((j2D / 145) * Math.PI * 0.5), 1.30) * 44.0 : 0;
+    const j3D = Math.hypot((x + 480) * 0.65, (z - 280) * 0.72);
+    const j3  = j3D < 155 ? Math.pow(Math.cos((j3D / 155) * Math.PI * 0.5), 1.32) * 46.0 : 0;
+    const j4D = Math.hypot((x + 290) * 0.62, (z + 650) * 0.70);
+    const j4  = j4D < 165 ? Math.pow(Math.cos((j4D / 165) * Math.PI * 0.5), 1.30) * 50.0 : 0;
+    const j5D = Math.hypot((x - 240) * 0.72, (z - 520) * 0.64);
+    const j5  = j5D < 140 ? Math.pow(Math.cos((j5D / 140) * Math.PI * 0.5), 1.28) * 42.0 : 0;
+    const j6D = Math.hypot((x - 860) * 0.58, (z - 120) * 0.66);
+    const j6  = j6D < 185 ? Math.pow(Math.cos((j6D / 185) * Math.PI * 0.5), 1.26) * 54.0 : 0;
+    // Deep sweeping landing bowls right behind major crests for real stomach-drop sensation!
+    const b1D = Math.hypot(x - 0, z + 335);
+    const bowl1 = b1D < 95 ? -Math.pow(Math.cos((b1D / 95) * Math.PI * 0.5), 1.5) * 14.0 : 0;
+    const b2D = Math.hypot(x - 420, z + 510);
+    const bowl2 = b2D < 110 ? -Math.pow(Math.cos((b2D / 110) * Math.PI * 0.5), 1.5) * 16.0 : 0;
+    const dunes = (macroWave + ridge1 + ridge2 + microRipple) * flatBlend + j1 + j2 + j3 + j4 + j5 + j6 + bowl1 + bowl2;
     // Smooth climbable outer dune ridge crest instead of an impassable wall
     const rim = distC > 1860 ? Math.pow(Math.sin(Math.min(1, (distC - 1860) / 480) * Math.PI * 0.5), 1.35) * 46 : 0;
     return dunes + rim;
@@ -2363,67 +2372,7 @@
       openWorldGroup.add(rm);
     }
 
-    // v10.8 18 Natural Sandy Dune Kicker Ramps Across the Expanded 4.8km Open Dunes for Big Glamis Air!
-    const sandRampMat = new THREE.MeshStandardMaterial({
-      map: glamisSandTex, normalMap: glamisSandNrm, normalScale: new THREE.Vector2(1.0, 1.0),
-      color: 0xedd0a1, roughness: 0.92, metalness: 0.01
-    });
-    for (let jr = 0; jr < 18; jr++) {
-      const ang = (jr / 18) * Math.PI * 2 + 0.22;
-      const rad = 280 + (jr % 4) * 340;
-      const jx = Math.cos(ang) * rad, jz = Math.sin(ang) * rad;
-      const jy = getDesertHeight(jx, jz);
-      const rampMesh = new THREE.Mesh(new THREE.BoxGeometry(11.5, 2.2, 15.0), sandRampMat);
-      rampMesh.position.set(jx, jy + 0.45, jz);
-      rampMesh.rotation.y = ang + Math.PI * 0.5;
-      rampMesh.rotation.x = -0.22;
-      openWorldGroup.add(rampMesh);
-      owRamps.push({ x: jx, z: jz, rot: ang + Math.PI * 0.5, r: 9.8 });
-    }
-
-    // Glamis Sand-Wall Hill-Climb Orange Safety Mesh Fence + Cheering Dune Ridge Spectators!
-    const fenceMat = new THREE.MeshBasicMaterial({ color: 0xff5a18, transparent: true, opacity: 0.86, side: THREE.DoubleSide });
-    const postMat = new THREE.MeshStandardMaterial({ color: 0x333840, roughness: 0.7, metalness: 0.4 });
-    const fansMatDune = new THREE.MeshBasicMaterial({ map: roadsideFansTex, transparent: true, alphaTest: 0.18, side: THREE.DoubleSide });
-    for (const side of [-1, 1]) {
-      for (let s = 0; s < 14; s++) {
-        const fx = side * (36 + s * 1.4);
-        const fz = -170 - s * 11.5;
-        const fy = getDesertHeight(fx, fz);
-        const panel = new THREE.Mesh(new THREE.PlaneGeometry(11.2, 1.35), fenceMat);
-        panel.position.set(fx, fy + 0.72, fz);
-        panel.rotation.y = Math.PI * 0.5 + side * 0.12;
-        const stake = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.65, 6), postMat);
-        stake.position.set(fx, fy + 0.82, fz);
-        openWorldGroup.add(panel, stake);
-        if (s % 2 === 0) {
-          const spec = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 2.3), fansMatDune);
-          spec.position.set(fx + side * 2.8, fy + 1.15, fz);
-          spec.rotation.y = side > 0 ? -Math.PI * 0.48 : Math.PI * 0.48;
-          openWorldGroup.add(spec);
-        }
-      }
-    }
-    // Second Glamis / Silver Lake steep sand-wall orange snow-fence spectator chute on the eastern dune bowl
-    for (const side of [-1, 1]) {
-      for (let s = 0; s < 12; s++) {
-        const fx = 210 + s * 11.2;
-        const fz = side * (32 + s * 1.2) - 45;
-        const fy = getDesertHeight(fx, fz);
-        const panel = new THREE.Mesh(new THREE.PlaneGeometry(11.0, 1.35), fenceMat);
-        panel.position.set(fx, fy + 0.72, fz);
-        panel.rotation.y = side * 0.10;
-        const stake = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.65, 6), postMat);
-        stake.position.set(fx, fy + 0.82, fz);
-        openWorldGroup.add(panel, stake);
-        if (s % 2 === 0) {
-          const spec = new THREE.Mesh(new THREE.PlaneGeometry(7.0, 2.25), fansMatDune);
-          spec.position.set(fx, fy + 1.15, fz + side * 2.8);
-          spec.rotation.y = side > 0 ? Math.PI : 0;
-          openWorldGroup.add(spec);
-        }
-      }
-    }
+    // v11.4: Removed all artificial sandy ramps, orange safety fences & desert spectators.
 
     // Real PBR Canyon Mesas, Ruined Concrete Overpasses & Armored Steel Fortifications!
     const rockMat = new THREE.MeshStandardMaterial({
@@ -2495,28 +2444,23 @@
       openWorldGroup.add(bridge);
     });
 
-    // 14 Armored Steel Desert Jump Ramps Across Inner & Outer Dune Battle Bowls!
-    const rampCoords = [
-      [0, -96, 0], [98, 12, Math.PI * 0.5], [-98, 25, -Math.PI * 0.5],
-      [15, 118, Math.PI], [195, -160, 0.7], [-185, 175, -0.8],
-      [380, 120, 0.4], [-390, -140, -0.6], [140, 440, 2.2], [-160, -450, 0.2],
-      [640, -280, 1.1], [-620, 310, -1.2], [320, 680, 2.7], [-340, -690, -0.3]
-    ];
-    const stripeMat = new THREE.MeshBasicMaterial({ color: 0xffaa14 });
-    rampCoords.forEach(([rx, rz, rot]) => {
-      const ry = getDesertHeight(rx, rz);
-      const rg = new THREE.Group();
-      rg.position.set(rx, ry, rz);
-      rg.rotation.y = rot;
-      const slope = new THREE.Mesh(new THREE.BoxGeometry(11.6, 0.65, 16.5), armoredRustMat);
-      slope.position.set(0, 1.8, 0);
-      slope.rotation.x = 0.25;
-      const edge = new THREE.Mesh(new THREE.BoxGeometry(11.7, 0.30, 0.95), stripeMat);
-      edge.position.set(0, 3.6, -7.6);
-      rg.add(slope, edge);
-      openWorldGroup.add(rg);
-      owRamps.push({ x: rx, z: rz, rot, r: 9.2 });
-    });
+    // v11.4: Removed all 14 steel ramps; natural dune crests are the jumps!
+    // Continuous 360° towering red-sandstone desert border cliffs (no teasing sand beyond border!)
+    for (let ci = 0; ci < 72; ci++) {
+      const ca = (ci / 72) * Math.PI * 2;
+      const cDist = 2320 + (ci % 3) * 32;
+      const cx = Math.cos(ca) * cDist;
+      const cz = Math.sin(ca) * cDist;
+      const cy = getDesertHeight(cx, cz);
+      const cw = 265 + (ci % 4) * 38;
+      const ch = 165 + (ci % 5) * 28;
+      const cd = 135 + (ci % 3) * 24;
+      const cliffMesh = new THREE.Mesh(makeCanyonCliffGeo(cw, ch, cd, ci * 4.3 + 1.7), rockMat);
+      cliffMesh.position.set(cx, cy + ch * 0.36 - 18, cz);
+      cliffMesh.rotation.y = ca + Math.PI * 0.5 + ((ci % 2 === 0 ? 1 : -1) * 0.08);
+      cliffMesh.frustumCulled = false;
+      openWorldGroup.add(cliffMesh);
+    }
 
     // 24 Glowing Tactical Supply Crates Across the Massive Dune Arena!
     const crateGeo = new THREE.BoxGeometry(2.7, 2.7, 2.7);
@@ -2952,6 +2896,28 @@
     const macauColonialMat = loadMacauPbr('tex_macau_colonial', 1.4, 2.0, 0.78, 0.06, 1.15);
     const macauHighriseMat = loadMacauPbr('tex_macau_highrise', 1.6, 2.6, 0.72, 0.14, 1.05);
     const macauStoneWallMat = loadMacauPbr('tex_macau_stone_wall', 2.4, 1.2, 0.88, 0.04, 1.45);
+    // v11.4: Same orthographic DSLR PBR + Sobel normal-map realism for Tokyo Bay, Grand Prix & Alpine!
+    function loadNightPbr(base, rx, ry, rough, metal, nScale, emInt) {
+      const mTex = texLoader.load(`./assets/textures/${base}.jpg`);
+      mTex.colorSpace = THREE.SRGBColorSpace;
+      mTex.wrapS = mTex.wrapT = THREE.RepeatWrapping;
+      mTex.repeat.set(rx, ry);
+      mTex.anisotropy = 8;
+      const mNrm = texLoader.load(`./assets/textures/${base}_normal.jpg`);
+      mNrm.wrapS = mNrm.wrapT = THREE.RepeatWrapping;
+      mNrm.repeat.set(rx, ry);
+      return new THREE.MeshStandardMaterial({
+        map: mTex, normalMap: mNrm, normalScale: new THREE.Vector2(nScale, nScale),
+        emissiveMap: mTex, emissive: new THREE.Color(0xffffff), emissiveIntensity: emInt,
+        color: 0xffffff, roughness: rough, metalness: metal
+      });
+    }
+    const tokyoTowerMat   = loadNightPbr('tex_tokyo_tower', 1.2, 1.8, 0.34, 0.52, 0.95, 0.48);
+    const tokyoOfficeMat  = loadNightPbr('tex_tokyo_office', 1.3, 1.9, 0.36, 0.48, 0.95, 0.44);
+    const gpPaddockMat    = loadMacauPbr('tex_gp_paddock', 1.2, 1.0, 0.56, 0.28, 1.05);
+    const gpGrandstandMat = loadMacauPbr('tex_gp_grandstand', 1.4, 1.0, 0.72, 0.16, 1.25);
+    const alpineChaletMat = loadMacauPbr('tex_alpine_chalet', 1.0, 1.0, 0.84, 0.05, 1.35);
+    const alpineCliffMat  = loadMacauPbr('tex_alpine_cliff', 2.0, 1.4, 0.92, 0.03, 1.65);
     const macauFacadeMats = [
       macauColonialMat,
       macauHighriseMat,
@@ -3060,6 +3026,22 @@
           if (i % 3 === (side > 0 ? 0 : 1)) {
             addGroundedSpectators(seg, side, HALF_ROAD + 3.0, 0, 9.6, 3.7, side > 0 ? -Math.PI * 0.22 : Math.PI * 0.22, steelMat, fansMat);
           }
+          // v11.4: Real DSLR Swiss Alpine timber-stone chalets & normal-mapped granite retaining cliff walls
+          if (i % 4 === (side > 0 ? 1 : 3)) {
+            const cW = 14 + (i % 2) * 4;
+            const cH = 11 + (i % 3) * 2.5;
+            const chalet = new THREE.Mesh(new THREE.BoxGeometry(cW, cH, SEG_LEN - 5.0), alpineChaletMat);
+            chalet.position.set(side * (HALF_ROAD + 16.5 + cW * 0.5), cH * 0.5 - 0.4, 0);
+            const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(cW, SEG_LEN - 3.5) * 0.64, 4.6, 4), alpineCliffMat);
+            roof.rotation.y = Math.PI * 0.25;
+            roof.position.set(chalet.position.x, cH + 1.8, 0);
+            seg.add(chalet, roof);
+          }
+          if (i % 3 === 0) {
+            const cliffWall = new THREE.Mesh(new THREE.BoxGeometry(6.0, 9.5 + (i % 3) * 4.0, SEG_LEN + 0.6), alpineCliffMat);
+            cliffWall.position.set(side * (HALF_ROAD + 34.0 + (i % 2) * 6.0), 4.0 + (i % 3) * 1.6, 0);
+            seg.add(cliffWall);
+          }
         });
 
         if (i % 5 === 2) addSupportedGantry(seg, (i % 10 === 2) ? 'ALPINE GT LIVE' : 'APEX VELOCITY', 0xff5a1f, 9.8, 3.0, 9.6, steelMat);
@@ -3089,6 +3071,12 @@
             }
 
             addGroundedSpectators(seg, side, HALF_ROAD + 3.2, 0, 9.2, 3.6, side > 0 ? -Math.PI * 0.24 : Math.PI * 0.24, steelMat, fansMat);
+            // v11.4: Real DSLR European F1 pit-lane paddock & precast concrete hospitality terrace walls
+            const gpMat = (i + (side > 0 ? 1 : 0)) % 2 === 0 ? gpPaddockMat : gpGrandstandMat;
+            const gpH = (gpMat === gpPaddockMat) ? 16.5 : 14.0;
+            const paddock = new THREE.Mesh(new THREE.BoxGeometry(16.0, gpH, SEG_LEN - 0.8), gpMat);
+            paddock.position.set(side * (HALF_ROAD + 16.5), gpH * 0.5 - 0.2, 0);
+            seg.add(paddock);
           }
 
           if (i % 3 === 0) {
@@ -3319,14 +3307,14 @@
         });
 
         // LEFT (-X): Continuous Dense Tokyo City Block & Multi-Row Neon Skyscrapers (ZERO water on left!)
-        const sidewalkL = new THREE.Mesh(new THREE.BoxGeometry(11.5, 0.45, SEG_LEN + 0.5), concreteBleacherMat);
+        const sidewalkL = new THREE.Mesh(new THREE.BoxGeometry(11.5, 0.45, SEG_LEN + 0.5), gpGrandstandMat);
         sidewalkL.position.set(-(HALF_ROAD + 7.0), 0.12, 0);
         seg.add(sidewalkL);
 
         // Front-row glowing Tokyo glass skyscrapers on EVERY segment (no gaps showing horizon water on the left!)
         const h1 = 30 + ((i * 19) % 42);
         const w1 = 16 + (i % 3) * 3.5;
-        const bld1 = new THREE.Mesh(new THREE.BoxGeometry(w1, h1, SEG_LEN - 1.4), skyscraperMat);
+        const bld1 = new THREE.Mesh(new THREE.BoxGeometry(w1, h1, SEG_LEN - 1.4), (i % 2 === 0) ? tokyoTowerMat : tokyoOfficeMat);
         bld1.position.set(-(HALF_ROAD + 11.4 + w1 * 0.5), h1 * 0.5, 0);
         seg.add(bld1);
         const accent = course.neonColors[i % course.neonColors.length];
@@ -3337,7 +3325,7 @@
         // Second-row towering Tokyo metropolis skyline behind front row (completely seals left city horizon)
         const h2 = 56 + ((i * 29 + 11) % 52);
         const w2 = 22 + (i % 4) * 4.0;
-        const bld2 = new THREE.Mesh(new THREE.BoxGeometry(w2, h2, SEG_LEN + 1.2), skyscraperMat);
+        const bld2 = new THREE.Mesh(new THREE.BoxGeometry(w2, h2, SEG_LEN + 1.2), (i % 2 === 0) ? tokyoOfficeMat : tokyoTowerMat);
         bld2.position.set(-(HALF_ROAD + 34.0 + (i % 2) * 8.0 + w2 * 0.5), h2 * 0.5, (i % 2 === 0 ? 2.5 : -2.5));
         seg.add(bld2);
         if (i % 2 === 0) {
@@ -3351,7 +3339,7 @@
         }
 
         // RIGHT (+X): 100% Open Tokyo Bay Waterfront — Concrete Seawall, Channel Buoys, Ferries & Container Ships ONLY!
-        const seawall = new THREE.Mesh(new THREE.BoxGeometry(4.6, 4.2, SEG_LEN + 0.5), concreteBleacherMat);
+        const seawall = new THREE.Mesh(new THREE.BoxGeometry(4.6, 4.2, SEG_LEN + 0.5), gpGrandstandMat);
         seawall.position.set(HALF_ROAD + 3.8, -2.0, 0);
         seg.add(seawall);
         if (i % 3 === 0) {
@@ -3435,15 +3423,60 @@
   function playMissileLaunch() {
     if (!audioReady || !state.sfxOn) return;
     const now = audioCtx.currentTime;
-    const osc = audioCtx.createOscillator();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(340, now);
-    osc.frequency.exponentialRampToValueAtTime(95, now + 0.55);
-    const g = audioCtx.createGain();
-    g.gain.setValueAtTime(0.28, now);
-    g.gain.exponentialRampToValueAtTime(0.001, now + 0.58);
-    osc.connect(g); g.connect(masterGain);
-    osc.start(now); osc.stop(now + 0.6);
+    // 1. Sub-bass solid-fuel motor ignition thump
+    const thump = audioCtx.createOscillator();
+    const thumpGain = audioCtx.createGain();
+    thump.type = 'sine';
+    thump.frequency.setValueAtTime(125, now);
+    thump.frequency.exponentialRampToValueAtTime(32, now + 0.28);
+    thumpGain.gain.setValueAtTime(0.55, now);
+    thumpGain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+    thump.connect(thumpGain); thumpGain.connect(masterGain);
+    thump.start(now); thump.stop(now + 0.36);
+
+    // 2. High-pressure rocket exhaust roar (1.5s filtered noise with doppler sweep)
+    const len = Math.floor(audioCtx.sampleRate * 1.5);
+    const nBuf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+    const nd = nBuf.getChannelData(0);
+    for (let i = 0; i < len; i++) nd[i] = (Math.random() * 2 - 1);
+    const noise = audioCtx.createBufferSource();
+    noise.buffer = nBuf;
+    const bp = audioCtx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.Q.setValueAtTime(1.1, now);
+    bp.frequency.setValueAtTime(2400, now);
+    bp.frequency.exponentialRampToValueAtTime(780, now + 0.22);
+    bp.frequency.exponentialRampToValueAtTime(260, now + 1.4);
+    const nGain = audioCtx.createGain();
+    nGain.gain.setValueAtTime(0.01, now);
+    nGain.gain.linearRampToValueAtTime(0.62, now + 0.035);
+    nGain.gain.exponentialRampToValueAtTime(0.18, now + 0.55);
+    nGain.gain.exponentialRampToValueAtTime(0.001, now + 1.48);
+    noise.connect(bp); bp.connect(nGain); nGain.connect(masterGain);
+    noise.start(now); noise.stop(now + 1.5);
+
+    // 3. Initial supersonic tube-pop / crack transient
+    const crack = audioCtx.createBiquadFilter();
+    crack.type = 'highpass';
+    crack.frequency.setValueAtTime(1800, now);
+    const cSrc = audioCtx.createBufferSource();
+    cSrc.buffer = nBuf;
+    const cGain = audioCtx.createGain();
+    cGain.gain.setValueAtTime(0.45, now);
+    cGain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+    cSrc.connect(crack); crack.connect(cGain); cGain.connect(masterGain);
+    cSrc.start(now); cSrc.stop(now + 0.10);
+
+    // 4. Harmonic missile whoosh-whine fading into distance
+    const whine = audioCtx.createOscillator();
+    const wGain = audioCtx.createGain();
+    whine.type = 'triangle';
+    whine.frequency.setValueAtTime(580, now);
+    whine.frequency.exponentialRampToValueAtTime(140, now + 1.05);
+    wGain.gain.setValueAtTime(0.12, now);
+    wGain.gain.exponentialRampToValueAtTime(0.001, now + 1.1);
+    whine.connect(wGain); wGain.connect(masterGain);
+    whine.start(now); whine.stop(now + 1.12);
   }
 
   function fireMinigunBurst() {
@@ -4513,9 +4546,10 @@
         const slopeAheadY = getDesertHeight(state.owX + fwdX * 6.0, state.owZ + fwdZ * 6.0) - groundY;
         const slopeBehindY = groundY - getDesertHeight(state.owX - fwdX * 6.0, state.owZ - fwdZ * 6.0);
         // Natural Glamis Dune-Crest Launch: blast up a sand hill and launch cleanly off the peak!
-        if (state.owY <= groundY + 0.5 && state.owVy <= 1.0 && state.speed > 34 && slopeBehindY > 1.05 && slopeAheadY < -0.15) {
-          state.owVy = Math.min(18.5, 6.2 + state.speed * 0.13 + slopeBehindY * 1.4);
-          showToast('DUNE CREST — BIG AIR!');
+        if (state.owY <= groundY + 0.65 && state.owVy <= 1.2 && state.speed > 26 && slopeBehindY > 0.65 && slopeAheadY < 0.05) {
+          state.owVy = Math.min(28.0, 9.5 + state.speed * 0.18 + slopeBehindY * 2.4);
+          state.camShake = Math.max(state.camShake, 0.18);
+          showToast('MASSIVE DUNE AIR!');
         }
         for (let ri = 0; ri < owRamps.length; ri++) {
           const rm = owRamps[ri];
@@ -4524,7 +4558,7 @@
             showToast('WASTELAND JUMP — BIG AIR!');
           }
         }
-        state.owVy -= 26 * dt;
+        state.owVy -= 20.5 * dt;
         state.owY += state.owVy * dt;
         if (state.owY <= groundY) {
           state.owY = groundY;
@@ -4698,20 +4732,38 @@
             if (rv.tagSp) updateWarriorTagHp(rv.tagSp, 1.0);
           }
         } else {
-          const flankAng = state.time * 0.45 + ri * 1.1;
-          const tgtX = state.owX + Math.cos(flankAng) * (24 + (ri % 3) * 18);
-          const tgtZ = state.owZ + Math.sin(flankAng) * (24 + (ri % 3) * 18);
+          // v11.4: Realistic Fury rival tactics — varied orbit angles, evasive weave, rival separation & body roll!
+          const orbitDir = (ri % 2 === 0) ? 1 : -1;
+          const flankAng = state.time * (0.34 + (ri % 3) * 0.14) * orbitDir + ri * 1.35;
+          const orbitRad = 28 + (ri % 4) * 20;
+          let tgtX = state.owX + Math.cos(flankAng) * orbitRad;
+          let tgtZ = state.owZ + Math.sin(flankAng) * orbitRad;
+          // Rival-to-rival avoidance so war-rigs never clip through each other
+          for (let oj = 0; oj < rivals.length; oj++) {
+            if (oj === ri || rivals[oj].hp <= 0) continue;
+            const sdx = rv.owX - rivals[oj].owX, sdz = rv.owZ - rivals[oj].owZ;
+            const sd = Math.hypot(sdx, sdz);
+            if (sd > 0.1 && sd < 14) { tgtX += (sdx / sd) * 18; tgtZ += (sdz / sd) * 18; }
+          }
           const desiredH = Math.atan2(-(tgtX - rv.owX), -(tgtZ - rv.owZ));
           let diff = desiredH - rv.owHeading;
           while (diff > Math.PI) diff -= Math.PI * 2;
           while (diff < -Math.PI) diff += Math.PI * 2;
-          rv.owHeading += Math.max(-1.8 * dt, Math.min(1.8 * dt, diff * 2.2 * dt));
+          const steerDelta = Math.max(-2.1 * dt, Math.min(2.1 * dt, diff * 2.4 * dt));
+          rv.owHeading += steerDelta;
+          rv.bodyRoll = ((rv.bodyRoll || 0) * 0.85) + (-steerDelta * 6.5) * 0.15;
           const rfx = -Math.sin(rv.owHeading), rfz = -Math.cos(rv.owHeading);
           const distP = Math.hypot(rv.owX - state.owX, rv.owZ - state.owZ);
-          const desiredSpd = distP > 110 ? 52 : (distP < 24 ? 26 : 38 + (ri % 3) * 4);
-          rv.owSpeed += (desiredSpd - rv.owSpeed) * Math.min(1, dt * 2.0);
+          const desiredSpd = distP > 120 ? 54 : (distP < 22 ? 28 + Math.sin(state.time * 2 + ri) * 6 : 38 + (ri % 4) * 4.5);
+          rv.owSpeed += (desiredSpd - rv.owSpeed) * Math.min(1, dt * 2.2);
           rv.owX += rfx * rv.owSpeed * dt;
           rv.owZ += rfz * rv.owSpeed * dt;
+          // Billowing golden sand rooster-tails behind every speeding NPC war-rig!
+          if (rv.owSpeed > 18 && Math.random() < 0.35) {
+            spawnVfx('smoke', rv.owX - rfx * 2.6, getDesertHeight(rv.owX, rv.owZ) + 0.4, rv.owZ - rfz * 2.6,
+              -rfx * 5 + (Math.random() - 0.5) * 2.5, 1.8 + Math.random() * 1.4, -rfz * 5 + (Math.random() - 0.5) * 2.5,
+              1.6 + Math.random() * 0.7, 0.55, 0.42);
+          }
           const rd = Math.hypot(rv.owX, rv.owZ);
           if (rd > OW_RADIUS - 20) { rv.owX *= (OW_RADIUS - 20) / rd; rv.owZ *= (OW_RADIUS - 20) / rd; }
 
@@ -4739,7 +4791,7 @@
         const rFx = -Math.sin(rv.owHeading), rFz = -Math.cos(rv.owHeading);
         const rSlope = getDesertHeight(rv.owX + rFx * 3.5, rv.owZ + rFz * 3.5) - rGy;
         rv.mesh.position.set(rv.owX, rGy, rv.owZ);
-        rv.mesh.rotation.set(Math.atan2(rSlope, 3.5) * 0.85, rv.owHeading + rv.spinAngle, 0);
+        rv.mesh.rotation.set(Math.atan2(rSlope, 3.5) * 0.90, rv.owHeading + rv.spinAngle, Math.max(-0.22, Math.min(0.22, rv.bodyRoll || 0)));
         rv.mesh.userData.wheels.forEach((w) => { w.rotation.x -= rv.owSpeed * dt * 2.2; });
         if (rv.shadowMesh) {
           rv.shadowMesh.position.set(rv.owX, rGy + 0.14, rv.owZ);
