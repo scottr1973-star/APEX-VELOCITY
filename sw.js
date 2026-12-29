@@ -1,13 +1,19 @@
-const CACHE_NAME = 'apex-velocity-v11-2-macau-cards-varied-clouds';
+const CACHE_NAME = 'apex-velocity-v11-3-fury-clean-macau-realism';
 const ASSETS = [
   './',
   './index.html',
-  './game.js?v=11.2',
+  './game.js?v=11.3',
   './three_with_gltf.min.js?v=10.0',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',
+  './assets/textures/tex_macau_colonial.jpg',
+  './assets/textures/tex_macau_colonial_normal.jpg',
+  './assets/textures/tex_macau_highrise.jpg',
+  './assets/textures/tex_macau_highrise_normal.jpg',
+  './assets/textures/tex_macau_stone_wall.jpg',
+  './assets/textures/tex_macau_stone_wall_normal.jpg',
   './assets/hero_car.jpg',
   './assets/cockpit_interior.png',
   './assets/cockpit_interior_nowheel.png',

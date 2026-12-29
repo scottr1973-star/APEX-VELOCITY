@@ -460,6 +460,7 @@
   });
 
   function showRadioBanner(meta, durationMs) {
+    if (state.deathRace) { radioBanner.classList.remove('show'); return; }
     radioSpeaker.textContent = meta.speaker;
     radioText.textContent = meta.caption;
     radioBanner.classList.toggle('team-radio', !!meta.teamRadio);
@@ -469,7 +470,7 @@
   }
 
   function playVoice(key, force = false) {
-    if (!state.voiceOn) return;
+    if (!state.voiceOn || state.deathRace) return;
     const now = state.time;
     if (key !== 'start' && (now - state.lastVoiceTime < 4.5)) return;
     if (!force && (now - state.lastVoiceTime < 9.0)) return;
@@ -2078,6 +2079,7 @@
   for (let i = 0; i < 9; i++) {
     const car = createHypercar(RIVAL_COLORS[i], false, i);
     const tagSp = makeWarriorTagSprite(WARRIOR_NAMES[i]);
+    tagSp.visible = false;
     car.add(tagSp);
     scene.add(car);
     const initAng = (i / 9) * Math.PI * 2;
@@ -2112,7 +2114,7 @@
   const sceneryGroup = new THREE.Group();
   scene.add(sceneryGroup);
 
-  const OW_RADIUS = 2100;
+  const OW_RADIUS = 2320;
   const openWorldGroup = new THREE.Group();
   openWorldGroup.visible = false;
   scene.add(openWorldGroup);
@@ -2139,7 +2141,8 @@
     const hill4D = Math.hypot((x + 340) * 0.58, (z + 780) * 0.62);
     const hill4  = hill4D < 260 ? Math.pow(Math.cos((hill4D / 260) * Math.PI * 0.5), 1.5) * 38.0 : 0;
     const dunes = (macroWave + ridge1 + ridge2 + microRipple) * flatBlend + hill1 + hill2 + hill3 + hill4;
-    const rim = distC > 1940 ? Math.pow((distC - 1940) / 180, 2) * 72 : 0;
+    // Smooth climbable outer dune ridge crest instead of an impassable wall
+    const rim = distC > 1860 ? Math.pow(Math.sin(Math.min(1, (distC - 1860) / 480) * Math.PI * 0.5), 1.35) * 46 : 0;
     return dunes + rim;
   }
 
@@ -2436,105 +2439,9 @@
       color: 0x7d5842, roughness: 0.58, metalness: 0.68
     });
 
-    // Central Thunderdome War-Rig Arena: Armored Steel Watchtowers & Burning Oil Drums!
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * Math.PI * 2;
-      const rx = Math.cos(a) * 62, rz = Math.sin(a) * 62;
-      const ry = getDesertHeight(rx, rz);
-      const pillar = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.5, 10.6, 8), armoredRustMat);
-      pillar.position.set(rx, ry + 5.0, rz);
-      const cap = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.6, 3.2), armoredRustMat);
-      cap.position.set(rx, ry + 10.2, rz);
-      openWorldGroup.add(pillar, cap);
+    // v11.3: Removed central black pylons/watchtowers, 56 canyon monoliths/mesas, and 6 rock arches for open climbable dunes.
 
-      const flame = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: fireExplosionTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.9
-      }));
-      flame.position.set(rx, ry + 12.0, rz);
-      flame.scale.set(4.8, 5.5, 1);
-      openWorldGroup.add(flame);
-
-      if (i % 3 === 0) {
-        const plume = new THREE.Sprite(new THREE.SpriteMaterial({
-          map: cloudCumulusTex, color: 0x4a382c, transparent: true, opacity: 0.42, depthWrite: false
-        }));
-        plume.position.set(rx, ry + 24, rz);
-        plume.scale.set(32, 22, 1);
-        openWorldGroup.add(plume);
-      }
-      owObstacles.push({ x: rx, z: rz, r: 2.3 });
-    }
-
-    // 56 Persistent Red Sandstone Canyon Mesas & Dune Spires Across Full 1350m Radius (ZERO Pop-In!)
-    for (let i = 0; i < 56; i++) {
-      const isRim = i < 24;
-      const isMid = i >= 24 && i < 42;
-      const a = isRim
-        ? ((i / 24) * Math.PI * 2 + (i % 3) * 0.05)
-        : ((i / 32) * Math.PI * 2 + (i % 5) * 0.14);
-      const dist = isRim
-        ? (1920 + (i % 4) * 78)
-        : (isMid ? (680 + (i % 5) * 195) : (260 + (i % 4) * 105));
-      const mx = Math.cos(a) * dist, mz = Math.sin(a) * dist;
-      const my = getDesertHeight(mx, mz);
-      const rad = isRim ? (64 + (i % 4) * 24) : (isMid ? (28 + (i % 4) * 11) : (14 + (i % 3) * 6));
-      const mh = isRim ? (88 + (i % 5) * 32) : (isMid ? (38 + (i % 4) * 16) : (22 + (i % 4) * 9));
-      const mesa = new THREE.Mesh(makeCanyonCliffGeo(rad * 1.6, mh, rad * 1.4, i * 3.7), rockMat);
-      mesa.position.set(mx, my + mh * 0.40, mz);
-      mesa.rotation.y = i * 1.1;
-      mesa.frustumCulled = false;
-      openWorldGroup.add(mesa);
-      if (!isRim) owObstacles.push({ x: mx, z: mz, r: rad * 0.74 });
-    }
-
-    // 6 Drive-Through Red Sandstone Canyon Rock Arches Across the Outer Dunes!
-    for (let k = 0; k < 6; k++) {
-      const a = (k / 6) * Math.PI * 2 + 0.35;
-      const dist = 340 + (k % 3) * 210;
-      const ax = Math.cos(a) * dist, az = Math.sin(a) * dist;
-      const ay = getDesertHeight(ax, az);
-      const archGrp = new THREE.Group();
-      archGrp.position.set(ax, ay, az);
-      archGrp.rotation.y = a + Math.PI * 0.5;
-      [-18, 18].forEach((px, pi) => {
-        const leg = new THREE.Mesh(makeCanyonCliffGeo(11, 28, 12, k * 5 + pi), rockMat);
-        leg.position.set(px, 12, 0);
-        archGrp.add(leg);
-        owObstacles.push({
-          x: ax + Math.cos(archGrp.rotation.y) * px,
-          z: az - Math.sin(archGrp.rotation.y) * px,
-          r: 5.5
-        });
-      });
-      const span = new THREE.Mesh(makeCanyonCliffGeo(48, 9.5, 13, k * 9.1), rockMat);
-      span.position.set(0, 25, 0);
-      archGrp.add(span);
-      openWorldGroup.add(archGrp);
-    }
-
-    // 10 Rusted Wasteland Oil Derricks & 8 Wrecked Armored Fuel Tankers in the Dunes!
-    for (let k = 0; k < 10; k++) {
-      const a = (k / 10) * Math.PI * 2 + 0.22;
-      const dist = 260 + (k % 4) * 215;
-      const dx = Math.cos(a) * dist, dz = Math.sin(a) * dist;
-      const dy = getDesertHeight(dx, dz);
-      const derrick = new THREE.Group();
-      derrick.position.set(dx, dy, dz);
-      const tower = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 4.6, 32, 4, 1, true), armoredRustMat);
-      tower.position.y = 16;
-      const beam = new THREE.Mesh(new THREE.BoxGeometry(11, 1.4, 1.4), armoredRustMat);
-      beam.position.set(0, 24, 0); beam.rotation.z = 0.24;
-      derrick.add(tower, beam);
-      if (k % 2 === 0) {
-        const flare = new THREE.Sprite(new THREE.SpriteMaterial({
-          map: fireExplosionTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.85
-        }));
-        flare.position.set(0, 33.5, 0); flare.scale.set(7.5, 9.5, 1);
-        derrick.add(flare);
-      }
-      openWorldGroup.add(derrick);
-      owObstacles.push({ x: dx, z: dz, r: 4.5 });
-    }
+    // 8 Wrecked Armored Fuel Tankers in the Dunes (black oil derrick towers removed in v11.3)
     for (let k = 0; k < 8; k++) {
       const a = (k / 8) * Math.PI * 2 + 0.55;
       const dist = 290 + (k % 3) * 230;
@@ -3028,11 +2935,28 @@
       color: 0xffffff, roughness: 0.46, metalness: 0.54
     });
     const macauFenceMat = new THREE.MeshBasicMaterial({ color: 0x26292e, transparent: true, opacity: 0.42, wireframe: true, side: THREE.DoubleSide });
+    function loadMacauPbr(base, rx, ry, rough, metal, nScale) {
+      const mTex = texLoader.load(`./assets/textures/${base}.jpg`);
+      mTex.colorSpace = THREE.SRGBColorSpace;
+      mTex.wrapS = mTex.wrapT = THREE.RepeatWrapping;
+      mTex.repeat.set(rx, ry);
+      mTex.anisotropy = 8;
+      const mNrm = texLoader.load(`./assets/textures/${base}_normal.jpg`);
+      mNrm.wrapS = mNrm.wrapT = THREE.RepeatWrapping;
+      mNrm.repeat.set(rx, ry);
+      return new THREE.MeshStandardMaterial({
+        map: mTex, normalMap: mNrm, normalScale: new THREE.Vector2(nScale, nScale),
+        color: 0xffffff, roughness: rough, metalness: metal
+      });
+    }
+    const macauColonialMat = loadMacauPbr('tex_macau_colonial', 1.4, 2.0, 0.78, 0.06, 1.15);
+    const macauHighriseMat = loadMacauPbr('tex_macau_highrise', 1.6, 2.6, 0.72, 0.14, 1.05);
+    const macauStoneWallMat = loadMacauPbr('tex_macau_stone_wall', 2.4, 1.2, 0.88, 0.04, 1.45);
     const macauFacadeMats = [
-      new THREE.MeshStandardMaterial({ color: 0xc9b498, roughness: 0.85, metalness: 0.08 }),
-      new THREE.MeshStandardMaterial({ color: 0x8ea0a4, roughness: 0.82, metalness: 0.12 }),
-      new THREE.MeshStandardMaterial({ color: 0xbfa08a, roughness: 0.86, metalness: 0.06 }),
-      new THREE.MeshStandardMaterial({ map: skyscraperPhotoTex, color: 0xe6dac8, roughness: 0.42, metalness: 0.35 })
+      macauColonialMat,
+      macauHighriseMat,
+      new THREE.MeshStandardMaterial({ map: skyscraperPhotoTex, color: 0xf0e8da, roughness: 0.36, metalness: 0.40 }),
+      macauColonialMat
     ];
     const footMat = new THREE.MeshStandardMaterial({ color: 0x6c727c, roughness: 0.88, metalness: 0.12 });
     function addSupportedGantry(seg, label, colorHex, signW, signH, beamY, beamMat) {
@@ -3349,7 +3273,7 @@
 
           // Occasional stone retaining wall on lower slope (historic Guia Hill section)
           if (i % 4 === 1 && side === -1) {
-            const wall = new THREE.Mesh(new THREE.BoxGeometry(2.6, 7.5, SEG_LEN + 0.4), sustenGraniteMat);
+            const wall = new THREE.Mesh(new THREE.BoxGeometry(2.6, 7.5, SEG_LEN + 0.4), macauStoneWallMat);
             wall.position.set(-(HALF_ROAD + 3.4), 3.75, 0);
             seg.add(wall);
           }
@@ -3369,9 +3293,13 @@
           addSupportedGantry(seg, 'MACAU GUIA GP', 0xffcc00, 10.6, 2.5, 8.8, steelMat);
         }
         if (i % 6 === 4) {
-          const bridge = new THREE.Mesh(new THREE.BoxGeometry(ROAD_W + 10.0, 2.4, 3.2), macauFacadeMats[0]);
+          const bridge = new THREE.Mesh(new THREE.BoxGeometry(ROAD_W + 10.0, 2.6, 3.4), macauColonialMat);
           bridge.position.set(0, 7.6, 0);
-          seg.add(bridge);
+          const bTrimTop = new THREE.Mesh(new THREE.BoxGeometry(ROAD_W + 10.2, 0.28, 3.6), steelMat);
+          bTrimTop.position.set(0, 8.95, 0);
+          const bTrimBot = new THREE.Mesh(new THREE.BoxGeometry(ROAD_W + 10.2, 0.28, 3.6), steelMat);
+          bTrimBot.position.set(0, 6.25, 0);
+          seg.add(bridge, bTrimTop, bTrimBot);
         }
         if (i % 5 === 0) {
           addTracksideSponsorBoard(seg, (i % 10 === 0) ? 1 : -1, HALF_ROAD + 4.2, Math.floor(i / 5), steelMat);
@@ -4304,7 +4232,12 @@
     }
     playerShadowMesh.visible = isOW;
     rivals.forEach((rv) => { if (rv.shadowMesh) rv.shadowMesh.visible = isOW; });
-    rivals.forEach((rv) => { if (rv.tagSp) rv.tagSp.visible = isOW; });
+    rivals.forEach((rv) => { if (rv.tagSp) rv.tagSp.visible = false; });
+    if (isOW) {
+      if (radioHideTimer) clearTimeout(radioHideTimer);
+      if (activeVoiceEl && !activeVoiceEl.paused) { activeVoiceEl.pause(); activeVoiceEl.currentTime = 0; }
+      radioBanner.classList.remove('show');
+    }
     if (resetRace) resetRaceState();
   }
 
@@ -4560,7 +4493,7 @@
         if (distFromC > OW_RADIUS) {
           const clampScale = OW_RADIUS / distFromC;
           state.owX *= clampScale; state.owZ *= clampScale;
-          state.speed *= 0.82;
+          state.speed *= 0.96;
         }
 
         for (let oi = 0; oi < owObstacles.length; oi++) {
