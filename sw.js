@@ -1,4 +1,4 @@
-const CACHE_NAME = 'apex-velocity-v11-5-alps-rare-tunnels-diverse';
+const CACHE_NAME = 'apex-velocity-v11-6-clean-fury-diverse-tracks';
 const ASSETS = [
   './',
   './index.html',
@@ -107,6 +107,18 @@ const ASSETS = [
   './audio/comm_castle.mp3',
   './audio/comm_lap_final.mp3',
   './audio/comm_pit_tire.mp3'
+  ,'./assets/textures/tex_macau_casino_hotel.jpg',
+  './assets/textures/tex_macau_casino_hotel_normal.jpg',
+  './assets/textures/tex_macau_shophouse_pastel.jpg',
+  './assets/textures/tex_macau_shophouse_pastel_normal.jpg',
+  './assets/textures/tex_tokyo_shibuya_neon.jpg',
+  './assets/textures/tex_tokyo_shibuya_neon_normal.jpg',
+  './assets/textures/tex_gp_hospitality_glass.jpg',
+  './assets/textures/tex_gp_hospitality_glass_normal.jpg',
+  './assets/textures/tex_alpine_timber_barn.jpg',
+  './assets/textures/tex_alpine_timber_barn_normal.jpg',
+  './assets/textures/tex_alpine_dark_slate.jpg',
+  './assets/textures/tex_alpine_dark_slate_normal.jpg'
 ];
 
 self.addEventListener('install', (e) => {

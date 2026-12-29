@@ -2150,8 +2150,15 @@
     const b2D = Math.hypot(x - 420, z + 510);
     const bowl2 = b2D < 110 ? -Math.pow(Math.cos((b2D / 110) * Math.PI * 0.5), 1.5) * 16.0 : 0;
     const dunes = (macroWave + ridge1 + ridge2 + microRipple) * flatBlend + j1 + j2 + j3 + j4 + j5 + j6 + bowl1 + bowl2;
-    // Smooth climbable outer dune ridge crest instead of an impassable wall
-    const rim = distC > 1860 ? Math.pow(Math.sin(Math.min(1, (distC - 1860) / 480) * Math.PI * 0.5), 1.35) * 46 : 0;
+    // v11.6: Continuous natural desert canyon rim that sweeps seamlessly up into the background sandstone cliffs (ZERO 90s rock cones!)
+    let rim = 0;
+    if (distC > 1820) {
+      const t = Math.min(1, (distC - 1820) / 560);
+      const ang = Math.atan2(z, x);
+      const mesaUndul = 1.0 + 0.18 * Math.sin(ang * 9.0 + 0.7) + 0.12 * Math.cos(ang * 15.0 - 1.1);
+      const terrace = Math.sin(t * Math.PI * 5.0) * 4.5 * t;
+      rim = (Math.pow(t, 1.85) * 185.0 * mesaUndul) + terrace;
+    }
     return dunes + rim;
   }
 
@@ -2268,14 +2275,23 @@
     const gGeo = new THREE.PlaneGeometry(4800, 4800, 220, 220);
     gGeo.rotateX(-Math.PI / 2);
     const gPos = gGeo.attributes.position;
+    const gColors = new Float32Array(gPos.count * 3);
     for (let i = 0; i < gPos.count; i++) {
       const gx = gPos.getX(i), gz = gPos.getZ(i);
-      gPos.setY(i, getDesertHeight(gx, gz));
+      const gy = getDesertHeight(gx, gz);
+      gPos.setY(i, gy);
+      const dc = Math.hypot(gx, gz);
+      const rockBlend = Math.min(1, Math.max(0, (dc - 1860) / 360));
+      // Warm golden sand in dunes -> natural terracotta/red-sandstone cliff wall at outer canyon rim
+      gColors[i * 3 + 0] = 1.00 - rockBlend * 0.14;
+      gColors[i * 3 + 1] = 0.96 - rockBlend * 0.30;
+      gColors[i * 3 + 2] = 0.90 - rockBlend * 0.38;
     }
+    gGeo.setAttribute('color', new THREE.BufferAttribute(gColors, 3));
     gGeo.computeVertexNormals();
     const gMat = new THREE.MeshStandardMaterial({
       map: glamisSandTex, normalMap: glamisSandNrm, normalScale: new THREE.Vector2(1.95, 1.95),
-      color: 0xf7e3c2, roughness: 0.92, metalness: 0.01
+      color: 0xf7e3c2, vertexColors: true, roughness: 0.92, metalness: 0.01
     });
     const terrainMesh = new THREE.Mesh(gGeo, gMat);
     terrainMesh.frustumCulled = false;
@@ -2421,63 +2437,40 @@
       openWorldGroup.add(cl);
     }
 
-    // 6 Collapsed Ruined Highway Overpass Arches & Concrete Bunkers (Real Concrete Ruin PBR!)
-    const bridgeCoords = [
-      [-125, -105, 0.3], [155, 115, 1.15], [20, -195, 2.0],
-      [-410, 320, 0.7], [480, -360, 1.85], [-190, -560, 2.6]
-    ];
-    bridgeCoords.forEach(([ox, oz, rot]) => {
-      const oy = getDesertHeight(ox, oz);
-      const bridge = new THREE.Group();
-      bridge.position.set(ox, oy, oz);
-      bridge.rotation.y = rot;
-      const deck = new THREE.Mesh(new THREE.BoxGeometry(44, 2.2, 13.5), ruinConcreteMat);
-      deck.position.set(0, 11.2, 0);
-      const deck2 = new THREE.Mesh(new THREE.BoxGeometry(26, 1.9, 13.5), ruinConcreteMat);
-      deck2.position.set(29, 6.6, 0); deck2.rotation.z = -0.36;
-      bridge.add(deck, deck2);
-      [-15, 15].forEach((px) => {
-        const col = new THREE.Mesh(new THREE.BoxGeometry(2.8, 12.2, 9.2), ruinConcreteMat);
-        col.position.set(px, 5.6, 0);
-        bridge.add(col);
-      });
-      openWorldGroup.add(bridge);
+    // v11.6: Removed all 6 tilted overpass ramps, all 72 popped-up 90s border rock boxes, and all 24 colorful Wii supply crates!
+    // Replace with 14 grounded, weathered, realistic desert car wrecks & tire/scrap debris nestled naturally in the sand.
+    const tireRubberMat = new THREE.MeshStandardMaterial({ color: 0x1c1c1e, roughness: 0.94, metalness: 0.06 });
+    const charredSteelMat = new THREE.MeshStandardMaterial({
+      map: armoredSteelTex, normalMap: armoredSteelNrm, normalScale: new THREE.Vector2(0.85, 0.85),
+      color: 0x4b382c, roughness: 0.78, metalness: 0.42
     });
-
-    // v11.4: Removed all 14 steel ramps; natural dune crests are the jumps!
-    // Continuous 360° towering red-sandstone desert border cliffs (no teasing sand beyond border!)
-    for (let ci = 0; ci < 72; ci++) {
-      const ca = (ci / 72) * Math.PI * 2;
-      const cDist = 2320 + (ci % 3) * 32;
-      const cx = Math.cos(ca) * cDist;
-      const cz = Math.sin(ca) * cDist;
-      const cy = getDesertHeight(cx, cz);
-      const cw = 265 + (ci % 4) * 38;
-      const ch = 165 + (ci % 5) * 28;
-      const cd = 135 + (ci % 3) * 24;
-      const cliffMesh = new THREE.Mesh(makeCanyonCliffGeo(cw, ch, cd, ci * 4.3 + 1.7), rockMat);
-      cliffMesh.position.set(cx, cy + ch * 0.36 - 18, cz);
-      cliffMesh.rotation.y = ca + Math.PI * 0.5 + ((ci % 2 === 0 ? 1 : -1) * 0.08);
-      cliffMesh.frustumCulled = false;
-      openWorldGroup.add(cliffMesh);
-    }
-
-    // 24 Glowing Tactical Supply Crates Across the Massive Dune Arena!
-    const crateGeo = new THREE.BoxGeometry(2.7, 2.7, 2.7);
-    for (let i = 0; i < 24; i++) {
-      const a = (i / 24) * Math.PI * 2 + 0.18;
-      const dist = 82 + (i % 5) * 195;
-      const cx = Math.cos(a) * dist, cz = Math.sin(a) * dist;
-      const cy = getDesertHeight(cx, cz);
-      const kind = i % 3 === 0 ? 'missile' : (i % 3 === 1 ? 'repair' : 'nitro');
-      const col = kind === 'missile' ? 0xff5511 : (kind === 'repair' ? 0x22c55e : 0x38bdf8);
-      const cMat = new THREE.MeshStandardMaterial({
-        map: armoredSteelTex, color: col, emissive: col, emissiveIntensity: 0.48, roughness: 0.3, metalness: 0.6
-      });
-      const cm = new THREE.Mesh(crateGeo, cMat);
-      cm.position.set(cx, cy + 1.9, cz);
-      openWorldGroup.add(cm);
-      owCrates.push({ mesh: cm, x: cx, z: cz, kind, respawn: 0 });
+    for (let wi = 0; wi < 14; wi++) {
+      const wa = (wi / 14) * Math.PI * 2 + 0.32;
+      const wDist = 145 + ((wi * 173) % 1180);
+      const wx = Math.cos(wa) * wDist, wz = Math.sin(wa) * wDist;
+      const wy = getDesertHeight(wx, wz);
+      const wreck = new THREE.Group();
+      wreck.position.set(wx, wy - 0.15, wz);
+      wreck.rotation.set(((wi % 3) - 1) * 0.16, wi * 1.47, ((wi % 5) - 2) * 0.12);
+      // Half-buried rusted car chassis shell
+      const body = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.85, 4.5), wi % 2 === 0 ? armoredRustMat : charredSteelMat);
+      body.position.y = 0.55;
+      const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.72, 2.1), charredSteelMat);
+      cabin.position.set(0, 1.25, -0.2);
+      wreck.add(body, cabin);
+      // Scattered weathered rubber tires & bent axle beside the wreck
+      for (let ti = 0; ti < 3; ti++) {
+        const tire = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.16, 8, 14), tireRubberMat);
+        tire.rotation.x = Math.PI * 0.5 + (ti === 0 ? 0.35 : 0);
+        tire.position.set((ti - 1) * 1.7 + 0.6, 0.18 + (ti === 2 ? 0.28 : 0), (ti % 2 === 0 ? 2.4 : -2.1));
+        wreck.add(tire);
+      }
+      const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.4, 6), armoredRustMat);
+      axle.rotation.z = Math.PI * 0.5;
+      axle.position.set(1.4, 0.22, 1.2);
+      wreck.add(axle);
+      openWorldGroup.add(wreck);
+      owObstacles.push({ x: wx, z: wz, r: 3.4 });
     }
   }
 
@@ -2916,13 +2909,25 @@
     const tokyoOfficeMat  = loadNightPbr('tex_tokyo_office', 1.3, 1.9, 0.36, 0.48, 0.95, 0.44);
     const gpPaddockMat    = loadMacauPbr('tex_gp_paddock', 1.2, 1.0, 0.56, 0.28, 1.05);
     const gpGrandstandMat = loadMacauPbr('tex_gp_grandstand', 1.4, 1.0, 0.72, 0.16, 1.25);
-    const alpineChaletMat = loadMacauPbr('tex_alpine_chalet', 1.0, 1.0, 0.84, 0.05, 1.35);
-    const alpineCliffMat  = loadMacauPbr('tex_alpine_cliff', 2.0, 1.4, 0.92, 0.03, 1.65);
+    const alpineChaletMat     = loadMacauPbr('tex_alpine_chalet', 1.0, 1.0, 0.84, 0.05, 1.35);
+    const alpineTimberBarnMat = loadMacauPbr('tex_alpine_timber_barn', 1.0, 1.0, 0.86, 0.04, 1.45);
+    const alpineCliffMat      = loadMacauPbr('tex_alpine_cliff', 2.0, 1.4, 0.92, 0.03, 1.65);
+    const alpineDarkSlateMat  = loadMacauPbr('tex_alpine_dark_slate', 1.8, 1.3, 0.90, 0.05, 1.75);
+    const gpHospitalityMat    = loadMacauPbr('tex_gp_hospitality_glass', 1.2, 1.1, 0.32, 0.48, 1.05);
+    const tokyoShibuyaMat     = loadNightPbr('tex_tokyo_shibuya_neon', 1.2, 1.6, 0.38, 0.44, 1.05, 0.52);
+    const macauCasinoMat      = loadMacauPbr('tex_macau_casino_hotel', 1.3, 1.8, 0.48, 0.34, 1.15);
+    const macauPastelMat      = loadMacauPbr('tex_macau_shophouse_pastel', 1.4, 1.8, 0.80, 0.04, 1.25);
     const macauFacadeMats = [
       macauColonialMat,
       macauHighriseMat,
-      new THREE.MeshStandardMaterial({ map: skyscraperPhotoTex, color: 0xf0e8da, roughness: 0.36, metalness: 0.40 }),
-      macauColonialMat
+      macauCasinoMat,
+      macauPastelMat
+    ];
+    const tokyoFacadeMats = [
+      tokyoTowerMat,
+      tokyoShibuyaMat,
+      tokyoOfficeMat,
+      gpHospitalityMat
     ];
     const footMat = new THREE.MeshStandardMaterial({ color: 0x6c727c, roughness: 0.88, metalness: 0.12 });
     function addSupportedGantry(seg, label, colorHex, signW, signH, beamY, beamMat) {
@@ -3026,21 +3031,27 @@
           if (i % 3 === (side > 0 ? 0 : 1)) {
             addGroundedSpectators(seg, side, HALF_ROAD + 3.0, 0, 9.6, 3.7, side > 0 ? -Math.PI * 0.22 : Math.PI * 0.22, steelMat, fansMat);
           }
-          // v11.4: Real DSLR Swiss Alpine timber-stone chalets & normal-mapped granite retaining cliff walls
-          if (i % 4 === (side > 0 ? 1 : 3)) {
-            const cW = 14 + (i % 2) * 4;
-            const cH = 11 + (i % 3) * 2.5;
-            const chalet = new THREE.Mesh(new THREE.BoxGeometry(cW, cH, SEG_LEN - 5.0), alpineChaletMat);
-            chalet.position.set(side * (HALF_ROAD + 16.5 + cW * 0.5), cH * 0.5 - 0.4, 0);
-            const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(cW, SEG_LEN - 3.5) * 0.64, 4.6, 4), alpineCliffMat);
-            roof.rotation.y = Math.PI * 0.25;
-            roof.position.set(chalet.position.x, cH + 1.8, 0);
+          // v11.6: Non-repetitive Swiss Alpine chalets, weathered timber lodges & varied granite/slate cliff outcrops
+          const alpineHash = (i * 7 + (side > 0 ? 3 : 1)) % 7;
+          if (alpineHash === 1 || alpineHash === 4) {
+            const cW = 12 + (i % 3) * 3.5;
+            const cH = 9.5 + ((i * 3) % 4) * 2.2;
+            const cMat = alpineHash === 1 ? alpineChaletMat : alpineTimberBarnMat;
+            const chalet = new THREE.Mesh(new THREE.BoxGeometry(cW, cH, SEG_LEN - 6.5 - (i % 3) * 2.0), cMat);
+            chalet.position.set(side * (HALF_ROAD + 17.5 + (i % 3) * 4.0 + cW * 0.5), cH * 0.5 - 0.4, (i % 2 === 0 ? 2.5 : -2.5));
+            chalet.rotation.y = side * ((i % 3) - 1) * 0.14;
+            const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(cW, SEG_LEN - 5.5) * 0.58, 4.2 + (i % 2) * 1.2, 4), alpineDarkSlateMat);
+            roof.rotation.y = Math.PI * 0.25 + chalet.rotation.y;
+            roof.position.set(chalet.position.x, cH + 1.6, chalet.position.z);
             seg.add(chalet, roof);
-          }
-          if (i % 3 === 0) {
-            const cliffWall = new THREE.Mesh(new THREE.BoxGeometry(6.0, 9.5 + (i % 3) * 4.0, SEG_LEN + 0.6), alpineCliffMat);
-            cliffWall.position.set(side * (HALF_ROAD + 34.0 + (i % 2) * 6.0), 4.0 + (i % 3) * 1.6, 0);
-            seg.add(cliffWall);
+          } else if (alpineHash === 2 || alpineHash === 5) {
+            const rMat = (i + (side > 0 ? 1 : 0)) % 2 === 0 ? alpineCliffMat : alpineDarkSlateMat;
+            const rH = 12.0 + ((i * 5) % 14);
+            const rW = 10.0 + ((i * 3) % 9);
+            const cliffOutcrop = new THREE.Mesh(makeCanyonCliffGeo(rW, rH, SEG_LEN - 1.5, i * 3.7 + side * 2.1), rMat);
+            cliffOutcrop.position.set(side * (HALF_ROAD + 26.0 + (i % 4) * 6.5), rH * 0.42 - 1.2, 0);
+            cliffOutcrop.rotation.y = ((i % 5) - 2) * 0.18;
+            seg.add(cliffOutcrop);
           }
         });
 
@@ -3055,27 +3066,36 @@
           const led = new THREE.Mesh(new THREE.BoxGeometry(0.35, 1.15, SEG_LEN - 1.2), new THREE.MeshBasicMaterial({ map: sponsorTex }));
           led.position.set(side * (HALF_ROAD + 2.2), 0.72, 0); seg.add(led);
 
-          if ((i % 3 === 0 && side === -1) || (i % 3 === 1 && side === 1)) {
+          const gpZone = (i * 5 + (side > 0 ? 2 : 0)) % 6;
+          if (gpZone === 0) {
+            // Zone 0: Covered 3D Grandstand (occasional, never cloned back-to-back)
             add3DGrandstand(seg, side, HALF_ROAD + 3.8, SEG_LEN - 0.8, steelMat, crowdPanelMat, flashTex);
-          } else {
-            const mound = new THREE.Mesh(makeErodedHillGeo(30, 14, i * 1.9 + side), hillMatGP);
-            mound.position.set(side * (HALF_ROAD + 48), -1.8, 0);
+          } else if (gpZone === 1 || gpZone === 4) {
+            // Zone 1/4: Open sunlit green hillside + pine grove + trackside fans (gives the circuit real breathing room!)
+            const mound = new THREE.Mesh(makeErodedHillGeo(34, 15 + (i % 3) * 4, i * 2.3 + side), hillMatGP);
+            mound.position.set(side * (HALF_ROAD + 46), -1.8, 0);
             seg.add(mound);
-
-            for (let p = 0; p < 2; p++) {
+            for (let p = 0; p < 3; p++) {
               const tm = treeMats[(i + p) % treeMats.length];
-              const th = 9.0 + ((i + p) % 4) * 2.0;
+              const th = 9.0 + ((i * 2 + p * 3) % 5) * 1.8;
               const tree = new THREE.Mesh(new THREE.PlaneGeometry(th * 0.56, th), tm);
-              tree.position.set(side * (HALF_ROAD + 14 + p * 10), th * 0.48, -6 + p * 12);
+              tree.position.set(side * (HALF_ROAD + 12 + p * 9.5), th * 0.48, -8 + p * 8);
               seg.add(tree);
             }
-
-            addGroundedSpectators(seg, side, HALF_ROAD + 3.2, 0, 9.2, 3.6, side > 0 ? -Math.PI * 0.24 : Math.PI * 0.24, steelMat, fansMat);
-            // v11.4: Real DSLR European F1 pit-lane paddock & precast concrete hospitality terrace walls
-            const gpMat = (i + (side > 0 ? 1 : 0)) % 2 === 0 ? gpPaddockMat : gpGrandstandMat;
-            const gpH = (gpMat === gpPaddockMat) ? 16.5 : 14.0;
-            const paddock = new THREE.Mesh(new THREE.BoxGeometry(16.0, gpH, SEG_LEN - 0.8), gpMat);
-            paddock.position.set(side * (HALF_ROAD + 16.5), gpH * 0.5 - 0.2, 0);
+            if (gpZone === 1) addGroundedSpectators(seg, side, HALF_ROAD + 3.2, 0, 9.2, 3.6, side > 0 ? -Math.PI * 0.24 : Math.PI * 0.24, steelMat, fansMat);
+          } else if (gpZone === 2) {
+            // Zone 2: Modern F1 Glass VIP Hospitality & Race Control Tower
+            const hospH = 18.0 + (i % 3) * 5.0;
+            const hospW = 14.0 + (i % 2) * 4.0;
+            const hosp = new THREE.Mesh(new THREE.BoxGeometry(hospW, hospH, SEG_LEN - 3.5), gpHospitalityMat);
+            hosp.position.set(side * (HALF_ROAD + 15.5 + hospW * 0.5), hospH * 0.5 - 0.2, 0);
+            seg.add(hosp);
+          } else {
+            // Zone 3/5: Precast F1 Pit-Lane Paddock or Terrace Wall with varied setbacks
+            const gpMat = gpZone === 3 ? gpPaddockMat : gpGrandstandMat;
+            const gpH = gpZone === 3 ? 13.5 : 10.5;
+            const paddock = new THREE.Mesh(new THREE.BoxGeometry(15.0, gpH, SEG_LEN - 2.2), gpMat);
+            paddock.position.set(side * (HALF_ROAD + 14.5 + (gpZone === 5 ? 4.0 : 0)), gpH * 0.5 - 0.2, 0);
             seg.add(paddock);
           }
 
@@ -3164,22 +3184,25 @@
         // Diverse Right-Side (+X) Alpine Zones cycling naturally instead of one continuous cliff wall:
         const zone = i % 5;
         if (zone === 0 || zone === 3) {
-          // Zone A: Towering fractured DSLR Alpine granite cliff outcrop & low stone wall
-          const cliffH = 22 + (i % 4) * 7;
-          const cliffW = 20 + (i % 3) * 5;
-          const cliff = new THREE.Mesh(makeCanyonCliffGeo(cliffW, cliffH, SEG_LEN + 1.4, i * 2.7 + 1.3), alpineCliffMat);
-          cliff.position.set(HALF_ROAD + 7.5 + cliffW * 0.42, cliffH * 0.46 - 1.5, 0);
+          // Zone A: Varied DSLR Alpine granite & dark fractured slate cliff outcrops (non-repetitive!)
+          const cliffH = 18 + ((i * 7) % 18);
+          const cliffW = 16 + ((i * 5) % 12);
+          const cRockMat = (zone === 0) ? alpineCliffMat : alpineDarkSlateMat;
+          const cliff = new THREE.Mesh(makeCanyonCliffGeo(cliffW, cliffH, SEG_LEN + 1.4, i * 4.3 + 1.3), cRockMat);
+          cliff.position.set(HALF_ROAD + 9.0 + cliffW * 0.42, cliffH * 0.44 - 1.5, 0);
+          cliff.rotation.y = ((i % 5) - 2) * 0.14;
           seg.add(cliff);
           const lowWall = new THREE.Mesh(new THREE.BoxGeometry(1.8, 2.2, SEG_LEN + 0.4), macauStoneWallMat);
           lowWall.position.set(HALF_ROAD + 2.8, 0.9, 0);
           seg.add(lowWall);
         } else if (zone === 1) {
-          // Zone B: Open sunlit Swiss timber-and-stone Alpine chalet & pine grove
-          const cW = 13 + (i % 2) * 3;
-          const cH = 10.5 + (i % 3) * 2.0;
-          const chalet = new THREE.Mesh(new THREE.BoxGeometry(cW, cH, SEG_LEN - 6.0), alpineChaletMat);
+          // Zone B: Alternating sunlit Swiss chalet & weathered dark-larch timber barn + pine grove
+          const cW = 12 + (i % 3) * 2.8;
+          const cH = 9.5 + ((i * 3) % 4) * 1.8;
+          const cMat = ((i >> 1) % 2 === 0) ? alpineChaletMat : alpineTimberBarnMat;
+          const chalet = new THREE.Mesh(new THREE.BoxGeometry(cW, cH, SEG_LEN - 6.5), cMat);
           chalet.position.set(HALF_ROAD + 16.0 + cW * 0.5, cH * 0.5 - 0.3, 0);
-          const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(cW, SEG_LEN - 4.0) * 0.62, 4.4, 4), alpineCliffMat);
+          const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(cW, SEG_LEN - 4.5) * 0.60, 4.4, 4), alpineDarkSlateMat);
           roof.rotation.y = Math.PI * 0.25;
           roof.position.set(chalet.position.x, cH + 1.7, 0);
           seg.add(chalet, roof);
@@ -3272,12 +3295,16 @@
             seg.add(post);
           }
 
-          // Tight Macau colonial/apartment blocks & high-rise towers framing the golden-hour street canyon
-          const h = 24 + ((i * 17 + (side > 0 ? 11 : 3)) % 38);
-          const w = 14 + (i % 3) * 4.5;
-          const bMat = macauFacadeMats[(i + (side > 0 ? 1 : 0)) % macauFacadeMats.length];
-          const bld = new THREE.Mesh(new THREE.BoxGeometry(w, h, SEG_LEN - 1.2), bMat);
-          bld.position.set(side * (HALF_ROAD + 5.8 + w * 0.5), h * 0.5, 0);
+          // v11.6: 4 distinct DSLR Macau facades (colonial, highrise, luxury gold hotel, pastel shophouse) with varied heights & setbacks!
+          const mHash = (i * 5 + (side > 0 ? 2 : 0)) % macauFacadeMats.length;
+          const bMat = macauFacadeMats[mHash];
+          const h = (mHash === 1 || mHash === 2)
+            ? (34 + ((i * 19 + (side > 0 ? 13 : 5)) % 36))
+            : (18 + ((i * 13 + (side > 0 ? 7 : 3)) % 18));
+          const w = 13 + ((i * 3 + (side > 0 ? 1 : 0)) % 4) * 3.5;
+          const setback = 5.4 + ((i * 7 + (side > 0 ? 3 : 0)) % 4) * 1.6;
+          const bld = new THREE.Mesh(new THREE.BoxGeometry(w, h, SEG_LEN - 1.6), bMat);
+          bld.position.set(side * (HALF_ROAD + setback + w * 0.5), h * 0.5, 0);
           seg.add(bld);
 
           // Occasional stone retaining wall on lower slope (historic Guia Hill section)
@@ -3332,41 +3359,46 @@
         sidewalkL.position.set(-(HALF_ROAD + 7.0), 0.12, 0);
         seg.add(sidewalkL);
 
-        // Front-row glowing Tokyo glass skyscrapers on EVERY segment (no gaps showing horizon water on the left!)
-        const h1 = 30 + ((i * 19) % 42);
-        const w1 = 16 + (i % 3) * 3.5;
-        const bld1 = new THREE.Mesh(new THREE.BoxGeometry(w1, h1, SEG_LEN - 1.4), (i % 2 === 0) ? tokyoTowerMat : tokyoOfficeMat);
-        bld1.position.set(-(HALF_ROAD + 11.4 + w1 * 0.5), h1 * 0.5, 0);
+        // v11.6: 4 varied DSLR Tokyo night tower facades + varied setbacks & heights (zero cloned walls!)
+        const tHash1 = (i * 7 + 1) % tokyoFacadeMats.length;
+        const h1 = 26 + ((i * 23) % 48);
+        const w1 = 15 + ((i * 5) % 4) * 3.2;
+        const set1 = 11.2 + ((i * 3) % 3) * 2.2;
+        const bld1 = new THREE.Mesh(new THREE.BoxGeometry(w1, h1, SEG_LEN - 1.8), tokyoFacadeMats[tHash1]);
+        bld1.position.set(-(HALF_ROAD + set1 + w1 * 0.5), h1 * 0.5, 0);
         seg.add(bld1);
         const accent = course.neonColors[i % course.neonColors.length];
-        const neonFin = new THREE.Mesh(new THREE.BoxGeometry(0.45, h1 * 0.64, 0.55), new THREE.MeshBasicMaterial({ color: accent }));
-        neonFin.position.set(-(HALF_ROAD + 11.0), h1 * 0.46, -SEG_LEN * 0.28);
-        seg.add(neonFin);
-
-        // Second-row towering Tokyo metropolis skyline behind front row (completely seals left city horizon)
-        const h2 = 56 + ((i * 29 + 11) % 52);
-        const w2 = 22 + (i % 4) * 4.0;
-        const bld2 = new THREE.Mesh(new THREE.BoxGeometry(w2, h2, SEG_LEN + 1.2), (i % 2 === 0) ? tokyoOfficeMat : tokyoTowerMat);
-        bld2.position.set(-(HALF_ROAD + 34.0 + (i % 2) * 8.0 + w2 * 0.5), h2 * 0.5, (i % 2 === 0 ? 2.5 : -2.5));
-        seg.add(bld2);
-        if (i % 2 === 0) {
-          const roofBand = new THREE.Mesh(new THREE.BoxGeometry(w2 + 0.4, 1.4, SEG_LEN + 1.4), new THREE.MeshBasicMaterial({ color: course.neonColors[(i + 1) % course.neonColors.length] }));
-          roofBand.position.set(bld2.position.x, h2 - 1.8, bld2.position.z);
-          seg.add(roofBand);
+        if (i % 3 !== 2) {
+          const neonFin = new THREE.Mesh(new THREE.BoxGeometry(0.42, h1 * 0.58, 0.50), new THREE.MeshBasicMaterial({ color: accent }));
+          neonFin.position.set(-(HALF_ROAD + set1 - 0.3), h1 * 0.44, -SEG_LEN * 0.26);
+          seg.add(neonFin);
         }
 
-        if (i % 2 === 0) {
+        // Second-row towering Tokyo metropolis skyline behind front row (varied DSLR facades)
+        const tHash2 = (i * 5 + 2) % tokyoFacadeMats.length;
+        const h2 = 54 + ((i * 31 + 11) % 54);
+        const w2 = 22 + (i % 4) * 4.0;
+        const bld2 = new THREE.Mesh(new THREE.BoxGeometry(w2, h2, SEG_LEN + 1.2), tokyoFacadeMats[tHash2]);
+        bld2.position.set(-(HALF_ROAD + 34.0 + (i % 3) * 7.0 + w2 * 0.5), h2 * 0.5, (i % 2 === 0 ? 2.5 : -2.5));
+        seg.add(bld2);
+
+        if (i % 3 === 0) {
           addGroundedSpectators(seg, -1, HALF_ROAD + 3.1, 0, 9.4, 3.65, Math.PI * 0.24, steelMat, fansMat);
         }
 
-        // RIGHT (+X): 100% Open Tokyo Bay Waterfront — Concrete Seawall, Channel Buoys, Ferries & Container Ships ONLY!
-        const seawall = new THREE.Mesh(new THREE.BoxGeometry(4.6, 4.2, SEG_LEN + 0.5), gpGrandstandMat);
-        seawall.position.set(HALF_ROAD + 3.8, -2.0, 0);
+        // v11.6 RIGHT (+X): Clean DSLR Stone Seawall, Waterfront Promenade Railing & Unobstructed Open Tokyo Bay (ZERO unfinished polygon box ships!)
+        const seawall = new THREE.Mesh(new THREE.BoxGeometry(5.2, 4.4, SEG_LEN + 0.5), macauStoneWallMat);
+        seawall.position.set(HALF_ROAD + 4.1, -2.0, 0);
         seg.add(seawall);
-        if (i % 3 === 0) {
-          addOceanVessel(seg, 'ferry', HALF_ROAD + 36 + (i % 2) * 16, 0);
-        } else if (i % 3 === 1) {
-          addOceanVessel(seg, 'container', HALF_ROAD + 92 + (i % 3) * 24, -4);
+        const bayRail = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.95, SEG_LEN + 0.4), steelMat);
+        bayRail.position.set(HALF_ROAD + 6.4, 0.65, 0);
+        seg.add(bayRail);
+        if (i % 2 === 0) {
+          const bollardPost = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.20, 1.3, 8), poleMat);
+          bollardPost.position.set(HALF_ROAD + 6.3, 0.65, 0);
+          const bollardGlow = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 8), new THREE.MeshBasicMaterial({ color: 0x38e8ff }));
+          bollardGlow.position.set(HALF_ROAD + 6.3, 1.38, 0);
+          seg.add(bollardPost, bollardGlow);
         }
         if (i % 2 === 1) {
           addOceanVessel(seg, 'buoy', HALF_ROAD + 20 + (i % 3) * 6, (i % 2 === 0 ? 6 : -6));
@@ -4339,6 +4371,9 @@
     btnCam.textContent = camLabels[state.camMode] || '3RD CAM';
     btnCam.classList.toggle('active', state.camMode !== 0);
     playerCar.visible = (state.camMode !== 1);
+    if (playerCar.userData && Array.isArray(playerCar.userData.wheels)) {
+      playerCar.userData.wheels.forEach((w) => { w.visible = (state.camMode !== 2); });
+    }
     cockpitCanvas.style.display = state.camMode === 1 ? 'block' : 'none';
     gaugeCanvas.style.display = state.camMode !== 1 ? 'block' : 'none';
     if (wheelPad) wheelPad.classList.toggle('cockpit-mode', state.camMode === 1);
@@ -4614,13 +4649,13 @@
         state.score += Math.floor(state.speed * dt * (wantsBoost ? 2.4 : 1.0));
         const mph = Math.round(state.speed * 2.23694);
         if (mph > state.bestMph) state.bestMph = mph;
-        state.owArmor = Math.min(100, state.owArmor + dt * 1.4);
-
-        state.radioTimer -= dt;
-        if (state.radioTimer <= 0) {
-          state.radioTimer = 22 + Math.random() * 10;
-          playRandomVoice(['fury_guns', 'fury_ram', 'radio', 'halfway']);
+        state.owArmor = Math.min(100, state.owArmor + dt * 1.6);
+        state._missileRegen = (state._missileRegen || 0) + dt;
+        if (state._missileRegen >= 5.5) {
+          state._missileRegen = 0;
+          if (state.missiles < state.missileMax) state.missiles++;
         }
+        // v11.6: Zero announcers in Fury Open World battle!
       } else {
       const centrifugal = -trackOrigin.ddx * state.speed * state.speed * 0.085;
       state.playerVx = state.steer * 15.0 + centrifugal + Math.sin(state.spinAngle) * 6.5;
@@ -5214,8 +5249,10 @@
         camera.position.set(cx, cy, cz);
         camera.lookAt(state.owX + fwdX * 26, state.owY + 1.0, state.owZ + fwdZ * 26);
       } else if (state.camMode === 2) {
-        camera.position.set(state.owX + fwdX * 2.15 + shakeX * 0.45, state.owY + 1.24 + shakeY * 0.45, state.owZ + fwdZ * 2.15);
-        camera.lookAt(state.owX + fwdX * 38, state.owY + 0.82, state.owZ + fwdZ * 38);
+        // v11.6: Keep Pro Hood Cam cleanly above the pitching hood surface during jumps so inner wheels NEVER clip through!
+        const pitchLift = Math.max(0, Math.sin(playerCar.rotation.x || 0) * 1.35) + Math.min(0.42, Math.abs(state.owVy || 0) * 0.022);
+        camera.position.set(state.owX + fwdX * 1.62 + shakeX * 0.35, state.owY + 1.64 + pitchLift + shakeY * 0.35, state.owZ + fwdZ * 1.62);
+        camera.lookAt(state.owX + fwdX * 40, state.owY + 1.12 + pitchLift * 0.35, state.owZ + fwdZ * 40);
       } else {
         camera.position.set(state.owX + fwdX * 0.45 + shakeX * 0.5, state.owY + 1.28 + shakeY * 0.5, state.owZ + fwdZ * 0.45);
         camera.lookAt(state.owX + fwdX * 42, state.owY + 1.15, state.owZ + fwdZ * 42);
@@ -5232,8 +5269,8 @@
         camera.rotation.z += (trackOrigin.bank * 0.42 - state.steer * 0.025);
       } else if (state.camMode === 2) {
         const pyTrack = state.playerX * Math.sin(trackOrigin.bank);
-        camera.position.set(state.playerX + shakeX * 0.45, pyTrack + 1.22 + shakeY * 0.45, -2.18);
-        camera.lookAt(lookTr.x * 0.52 + state.playerX * 0.34 + Math.sin(state.spinAngle) * 14, lookTr.y * 0.52 + 0.68, -38);
+        camera.position.set(state.playerX + shakeX * 0.35, pyTrack + 1.56 + shakeY * 0.35, -1.68);
+        camera.lookAt(lookTr.x * 0.52 + state.playerX * 0.34 + Math.sin(state.spinAngle) * 14, lookTr.y * 0.52 + 0.96, -38);
         camera.rotation.z += (trackOrigin.bank * 0.50 - state.steer * 0.035);
       } else {
         const pyTrack = state.playerX * Math.sin(trackOrigin.bank);
