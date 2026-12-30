@@ -1,8 +1,8 @@
-const CACHE_NAME = 'apex-velocity-v11-6-clean-fury-diverse-tracks';
+const CACHE_NAME = 'apex-velocity-v11-7-fury-battle-dunes-vfx';
 const ASSETS = [
   './',
   './index.html',
-  './game.js?v=11.5',
+  './game.js?v=11.7',
   './three_with_gltf.min.js?v=10.0',
   './manifest.webmanifest',
   './icons/icon-192.png',

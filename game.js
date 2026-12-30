@@ -211,6 +211,14 @@
   let cockpitDeathReady = false;
   cockpitDeathImg.onload = () => { cockpitDeathReady = true; };
   cockpitDeathImg.src = './assets/cockpit_death.png';
+  const fireFlashImg = new Image();
+  let fireFlashReady = false;
+  fireFlashImg.onload = () => { fireFlashReady = true; };
+  fireFlashImg.src = './assets/fire_explosion.png';
+  const smokePuffImg = new Image();
+  let smokePuffReady = false;
+  smokePuffImg.onload = () => { smokePuffReady = true; };
+  smokePuffImg.src = './assets/smoke_cloud.png';
 
   // ── Course Definitions ────────────────────────────────────────────────────
   const COURSES = [
@@ -1789,10 +1797,16 @@
       map: carbonWeaveTex, color: 0x20242c, metalness: 0.55, roughness: 0.34
     });
     const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe6edf5, metalness: 0.92, roughness: 0.14 });
-    const tireTreadMat = new THREE.MeshStandardMaterial({ color: 0x151619, roughness: 0.90, metalness: 0.06 });
+    const tireTreadMat = new THREE.MeshStandardMaterial({
+      map: carbonWeaveTex, color: 0x1a1c20, roughness: 0.90, metalness: 0.06
+    });
     const tireSideTex = makeTireSidewallTex(prof.accent);
     const tireSideMat = new THREE.MeshStandardMaterial({ map: tireSideTex, roughness: 0.55, metalness: 0.32 });
     const caliperMat = new THREE.MeshBasicMaterial({ color: 0xff2218 });
+
+    // Race-mode hypercar shell group (swapped out for distinct combat vehicle classes on Fury rivals!)
+    const raceShellGroup = new THREE.Group();
+    group.add(raceShellGroup);
 
     // 1. v10.6 Sculpted Lower Widebody Hull (pixel-exact UV mapping to clean-packed 360° photographic skin!)
     const lowerH = 0.64;
@@ -1805,7 +1819,7 @@
     });
     const bodyMesh = new THREE.Mesh(bodyGeo, bodyPaintMat);
     bodyMesh.position.set(0, 0.24 + lowerH * 0.5, -carLen * 0.35);
-    group.add(bodyMesh);
+    raceShellGroup.add(bodyMesh);
 
     // 2. v10.6 Sleek Sloped-Windshield Upper Cabin Greenhouse (exact photographic windshield, #18 roof, side glass & rear glass!)
     const cabW = carW * 0.82;
@@ -1821,27 +1835,27 @@
     });
     const canopyMesh = new THREE.Mesh(cabinGeo, bodyPaintMat);
     canopyMesh.position.set(0, 0.24 + lowerH + cabH * 0.46, -carLen * 0.31);
-    group.add(canopyMesh);
+    raceShellGroup.add(canopyMesh);
 
     // Low Carbon Chin Splitter under the bumper (never blocks the front/rear photo skin!)
     const splitter = new THREE.Mesh(new THREE.BoxGeometry(carW * 1.02, 0.06, carLen * 1.02), carbonMat);
     splitter.position.set(0, 0.20, -carLen * 0.35);
-    group.add(splitter);
+    raceShellGroup.add(splitter);
 
     // Slim Elevated GT3 Swan-Neck Rear Wing (sits high above the rear deck so the photo taillights & badge stay 100% clear!)
     const wingBlade = new THREE.Mesh(new THREE.BoxGeometry(carW * 1.02, 0.055, 0.34), carbonMat);
     wingBlade.position.set(0, 1.24, carLen * 0.12);
     wingBlade.rotation.x = 0.08;
-    group.add(wingBlade);
+    raceShellGroup.add(wingBlade);
     [-0.56, 0.56].forEach((sx) => {
       const strut = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.42, 0.18), carbonMat);
       strut.position.set(sx, 1.02, carLen * 0.10);
-      group.add(strut);
+      raceShellGroup.add(strut);
     });
     [-1, 1].forEach((side) => {
       const endplate = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.22, 0.40), accentTrimMat);
       endplate.position.set(side * (carW * 0.51), 1.22, carLen * 0.12);
-      group.add(endplate);
+      raceShellGroup.add(endplate);
     });
 
     // Subtle Exhaust Nitro Afterburner Cones (invisible unless boosting!)
@@ -1904,30 +1918,45 @@
     brakeHaloR.position.set(carW * 0.34, 0.68, carLen * 0.23); brakeHaloR.scale.set(1.25, 0.68, 1);
     group.add(brakeHaloL, brakeHaloR);
 
+    // v11.7: All Fury armor, guns & combat vehicles use real PBR armored-steel & carbon-weave textures (ZERO untextured flat polygons, ZERO orange whip flags!)
     const armorGroup = new THREE.Group();
-    const rustSteel = new THREE.MeshStandardMaterial({ color: 0x3b3530, metalness: 0.72, roughness: 0.58 });
-    const ramBar = new THREE.Mesh(new THREE.BoxGeometry(carW * 1.12, 0.34, 0.26), rustSteel);
-    ramBar.position.set(0, 0.42, -carLen * 0.90);
-    armorGroup.add(ramBar);
-    for (let sx = -0.95; sx <= 0.96; sx += 0.38) {
-      const spike = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.55, 5), chromeMat);
-      spike.rotation.x = -Math.PI / 2;
-      spike.position.set(sx, 0.42, -carLen * 0.96 - 0.18);
-      armorGroup.add(spike);
-    }
-    // v10.6: Removed solid rear louver block so the photographic Fury rear glass & jerrycans stay 100% visible
-    [-1, 1].forEach((side) => {
-      const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 1.25, 8), rustSteel);
-      stack.position.set(side * (carW * 0.54), 0.95, -carLen * 0.20);
-      stack.rotation.z = -side * 0.18;
-      armorGroup.add(stack);
+    const rustSteel = new THREE.MeshStandardMaterial({
+      map: armoredSteelTex, normalMap: armoredSteelNrm, normalScale: new THREE.Vector2(0.85, 0.85),
+      color: 0x8e725c, metalness: 0.68, roughness: 0.48
     });
+    const gunMetal = new THREE.MeshStandardMaterial({
+      map: carbonWeaveTex, normalMap: armoredSteelNrm, normalScale: new THREE.Vector2(0.45, 0.45),
+      color: 0x343a44, metalness: 0.86, roughness: 0.28
+    });
+    const darkGlassMat = new THREE.MeshPhysicalMaterial({
+      map: carbonWeaveTex, color: 0x101822, metalness: 0.5, roughness: 0.12, clearcoat: 0.9
+    });
+    const barrelGeo = new THREE.CylinderGeometry(0.085, 0.095, 1.65, 10);
+    barrelGeo.rotateX(Math.PI / 2);
 
     let muzzleSprites = [], muzzleLight = null;
+    let furyBodyGroup = null;
+    let furyWheelScale = 1.0;
+    let furyClass = 'PLAYER_INTERCEPTOR';
+    const furyTints = [0xe8d2bc, 0xd8a878, 0xb8c4cc, 0xd09270, 0xc8be96, 0xbfa298, 0xa8b8a4, 0xdc9e64, 0xb2a6c4];
+    const furyTintHex = isPlayer ? 0xffffff : furyTints[rivalIdx % furyTints.length];
+
     if (isPlayer) {
-      const gunMetal = new THREE.MeshStandardMaterial({ color: 0x262a30, metalness: 0.88, roughness: 0.25 });
-      const barrelGeo = new THREE.CylinderGeometry(0.085, 0.095, 1.65, 8);
-      barrelGeo.rotateX(Math.PI / 2);
+      const ramBar = new THREE.Mesh(new THREE.BoxGeometry(carW * 1.12, 0.34, 0.26), rustSteel);
+      ramBar.position.set(0, 0.42, -carLen * 0.90);
+      armorGroup.add(ramBar);
+      for (let sx = -0.95; sx <= 0.96; sx += 0.38) {
+        const spike = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.55, 6), rustSteel);
+        spike.rotation.x = -Math.PI / 2;
+        spike.position.set(sx, 0.42, -carLen * 0.96 - 0.18);
+        armorGroup.add(spike);
+      }
+      [-1, 1].forEach((side) => {
+        const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 1.25, 10), rustSteel);
+        stack.position.set(side * (carW * 0.54), 0.95, -carLen * 0.20);
+        stack.rotation.z = -side * 0.18;
+        armorGroup.add(stack);
+      });
       [-0.64, 0.64].forEach((gx) => {
         const housing = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.65), gunMetal);
         housing.position.set(gx, 0.92, -carLen * 0.46);
@@ -1935,42 +1964,193 @@
         barrel.position.set(gx, 0.94, -carLen * 0.68);
         armorGroup.add(housing, barrel);
         const mf = new THREE.Sprite(new THREE.SpriteMaterial({
-          map: fireExplosionTex, color: 0xffee88, transparent: true,
+          map: fireExplosionTex, color: 0xffee99, transparent: true,
           blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0
         }));
         mf.position.set(gx, 0.95, -carLen * 0.90);
-        mf.scale.set(1.6, 1.6, 1);
+        mf.scale.set(1.7, 1.7, 1);
         armorGroup.add(mf);
         muzzleSprites.push(mf);
       });
       muzzleLight = new THREE.PointLight(0xffaa22, 0, 24, 1.6);
       muzzleLight.position.set(0, 1.15, -carLen * 0.92);
       armorGroup.add(muzzleLight);
+    } else {
+      // v11.7: 5 Genuinely Distinct Wasteland Combat Vehicle Classes for Fury NPCs!
+      furyBodyGroup = new THREE.Group();
+      const vClassIdx = rivalIdx % 5;
+      const addNpcGun = (gx, gy, gz, lenScale = 1.0) => {
+        const mount = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.24, 0.68), gunMetal);
+        mount.position.set(gx, gy, gz + 0.35);
+        const bar = new THREE.Mesh(barrelGeo, gunMetal);
+        bar.scale.set(1.0, 1.0, lenScale);
+        bar.position.set(gx, gy + 0.02, gz - 0.38 * lenScale);
+        furyBodyGroup.add(mount, bar);
+        const mf = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: fireExplosionTex, color: 0xffdd77, transparent: true,
+          blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0
+        }));
+        mf.position.set(gx, gy + 0.04, gz - 1.18 * lenScale);
+        mf.scale.set(1.85, 1.85, 1);
+        furyBodyGroup.add(mf);
+        muzzleSprites.push(mf);
+      };
+
+      if (vClassIdx === 0) {
+        // CLASS 0: HEAVY WAR-RIG TRUCK (Armored Semi Cab + Flatbed Deck + Wedge Plow + Twin Autocannons)
+        furyClass = 'WAR_RIG';
+        furyWheelScale = 1.38;
+        const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.75, 0.78, 6.2), rustSteel);
+        chassis.position.set(0, 0.96, -1.65);
+        const hood = new THREE.Mesh(makeAtlasCarTierGeo(2.45, 0.95, 2.35, {
+          topTaperX: 0.90, topTaperZFront: 0.92, topTaperZRear: 1.0, noseDrop: 0.08,
+          sideU0: 0.51, sideU1: 0.99, sideV0: 0.52, sideV1: 0.76,
+          frontU0: 0.51, frontU1: 0.74, frontV0: 0.02, frontV1: 0.38,
+          rearU0: 0.76, rearU1: 0.99, rearV0: 0.02, rearV1: 0.38,
+          topU0: 0.02, topU1: 0.48, topV0: 0.02, topV1: 0.98
+        }), bodyPaintMat);
+        hood.position.set(0, 1.52, -3.45);
+        const cab = new THREE.Mesh(new THREE.BoxGeometry(2.58, 1.38, 2.05), bodyPaintMat);
+        cab.position.set(0, 1.98, -1.55);
+        const visor = new THREE.Mesh(new THREE.BoxGeometry(2.54, 0.46, 0.14), darkGlassMat);
+        visor.position.set(0, 2.18, -2.58);
+        const bed = new THREE.Mesh(new THREE.BoxGeometry(2.70, 0.55, 2.60), rustSteel);
+        bed.position.set(0, 1.48, 0.45);
+        const plow = new THREE.Mesh(new THREE.BoxGeometry(3.05, 0.72, 0.52), rustSteel);
+        plow.rotation.x = 0.35;
+        plow.position.set(0, 0.82, -4.85);
+        [-1.36, 1.36].forEach((sx) => {
+          const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 2.25, 10), rustSteel);
+          stack.position.set(sx, 2.25, -0.58);
+          furyBodyGroup.add(stack);
+        });
+        furyBodyGroup.add(chassis, hood, cab, visor, bed, plow);
+        addNpcGun(-0.78, 2.78, -1.55, 1.15);
+        addNpcGun(0.78, 2.78, -1.55, 1.15);
+      } else if (vClassIdx === 1) {
+        // CLASS 1: DESERT DUNE BUGGY / SAND-RAIL (Open Tubular Roll-Cage + Exposed Rear V8 + Angled Spare Tire)
+        furyClass = 'DUNE_BUGGY';
+        furyWheelScale = 1.26;
+        const tub = new THREE.Mesh(makeAtlasCarTierGeo(1.92, 0.52, 4.35, {
+          topTaperX: 0.78, topTaperZFront: 0.72, topTaperZRear: 0.92, noseDrop: 0.14,
+          sideU0: 0.51, sideU1: 0.99, sideV0: 0.52, sideV1: 0.76,
+          frontU0: 0.51, frontU1: 0.74, frontV0: 0.02, frontV1: 0.38,
+          rearU0: 0.76, rearU1: 0.99, rearV0: 0.02, rearV1: 0.38,
+          topU0: 0.02, topU1: 0.48, topV0: 0.02, topV1: 0.98
+        }), bodyPaintMat);
+        tub.position.set(0, 0.74, -1.62);
+        const skid = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.16, 1.15), rustSteel);
+        skid.rotation.x = -0.32;
+        skid.position.set(0, 0.58, -3.95);
+        // Tubular roll-cage bars
+        const cageRailGeo = new THREE.CylinderGeometry(0.065, 0.065, 2.35, 8);
+        cageRailGeo.rotateX(Math.PI / 2);
+        [-0.78, 0.78].forEach((cx) => {
+          const topBar = new THREE.Mesh(cageRailGeo, rustSteel);
+          topBar.position.set(cx, 1.66, -1.42);
+          const aPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.12, 8), rustSteel);
+          aPillar.rotation.x = 0.56;
+          aPillar.position.set(cx, 1.24, -2.68);
+          const bPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.05, 8), rustSteel);
+          bPillar.rotation.x = -0.45;
+          bPillar.position.set(cx, 1.24, -0.18);
+          furyBodyGroup.add(topBar, aPillar, bPillar);
+        });
+        const roofPlate = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.08, 1.48), bodyPaintMat);
+        roofPlate.position.set(0, 1.72, -1.48);
+        const engineBlk = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.62, 1.05), gunMetal);
+        engineBlk.position.set(0, 1.12, 0.05);
+        const spareTire = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.17, 10, 16), tireTreadMat);
+        spareTire.rotation.x = 0.72;
+        spareTire.position.set(0, 1.28, 0.68);
+        furyBodyGroup.add(tub, skid, roofPlate, engineBlk, spareTire);
+        addNpcGun(0, 1.88, -1.65, 1.05);
+      } else if (vClassIdx === 2) {
+        // CLASS 2: ARMORED V8 MUSCLE INTERCEPTOR (Long Hood + Chrome Supercharger Blower + Chopped Fastback)
+        furyClass = 'INTERCEPTOR';
+        furyWheelScale = 1.12;
+        const hull = new THREE.Mesh(makeAtlasCarTierGeo(2.44, 0.72, 5.15, {
+          topTaperX: 0.94, topTaperZFront: 0.96, topTaperZRear: 0.96, noseDrop: 0.06,
+          sideU0: 0.51, sideU1: 0.99, sideV0: 0.52, sideV1: 0.76,
+          frontU0: 0.51, frontU1: 0.74, frontV0: 0.02, frontV1: 0.38,
+          rearU0: 0.76, rearU1: 0.99, rearV0: 0.02, rearV1: 0.38,
+          topU0: 0.02, topU1: 0.48, topV0: 0.02, topV1: 0.98
+        }), bodyPaintMat);
+        hull.position.set(0, 0.76, -1.68);
+        const fastback = new THREE.Mesh(makeAtlasCarTierGeo(2.06, 0.54, 2.38, {
+          isCabin: true, topTaperX: 0.80, topTaperZFront: 0.68, topTaperZRear: 0.54, noseDrop: 0.01,
+          sideU0: 0.66, sideU1: 0.935, sideV0: 0.75, sideV1: 0.985,
+          frontU0: 0.53, frontU1: 0.72, frontV0: 0.365, frontV1: 0.492,
+          rearU0: 0.78, rearU1: 0.97, rearV0: 0.365, rearV1: 0.492,
+          topU0: 0.085, topU1: 0.415, topV0: 0.24, topV1: 0.745
+        }), bodyPaintMat);
+        fastback.position.set(0, 1.34, -0.95);
+        const blower = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.44, 0.92), gunMetal);
+        blower.position.set(0, 1.32, -2.85);
+        const scoop = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.16, 0.56), chromeMat);
+        scoop.position.set(0, 1.56, -2.92);
+        const bullBar = new THREE.Mesh(new THREE.BoxGeometry(2.68, 0.42, 0.28), rustSteel);
+        bullBar.position.set(0, 0.64, -4.32);
+        [-1.24, 1.24].forEach((sx) => {
+          const sidePipe = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.4, 8), rustSteel);
+          sidePipe.rotation.x = Math.PI / 2;
+          sidePipe.position.set(sx, 0.52, -1.55);
+          furyBodyGroup.add(sidePipe);
+        });
+        furyBodyGroup.add(hull, fastback, blower, scoop, bullBar);
+        addNpcGun(-0.74, 1.22, -2.45, 0.95);
+        addNpcGun(0.74, 1.22, -2.45, 0.95);
+      } else if (vClassIdx === 3) {
+        // CLASS 3: TACTICAL OFF-ROAD SUV GUNSHIP (Boxed Armored Body + Roof Turret Ring + Rear Fuel Drums)
+        furyClass = 'SUV_GUNSHIP';
+        furyWheelScale = 1.30;
+        const body = new THREE.Mesh(new THREE.BoxGeometry(2.48, 0.92, 5.05), bodyPaintMat);
+        body.position.set(0, 1.02, -1.65);
+        const cabin = new THREE.Mesh(new THREE.BoxGeometry(2.28, 0.86, 3.25), bodyPaintMat);
+        cabin.position.set(0, 1.86, -1.05);
+        const wind = new THREE.Mesh(new THREE.BoxGeometry(2.16, 0.58, 0.12), darkGlassMat);
+        wind.rotation.x = -0.22;
+        wind.position.set(0, 1.88, -2.70);
+        const turretRing = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.76, 0.34, 12), rustSteel);
+        turretRing.position.set(0, 2.42, -1.10);
+        const brushGuard = new THREE.Mesh(new THREE.BoxGeometry(2.72, 0.58, 0.32), rustSteel);
+        brushGuard.position.set(0, 0.92, -4.28);
+        [-0.55, 0.55].forEach((dx) => {
+          const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.92, 10), rustSteel);
+          drum.position.set(dx, 1.35, 1.05);
+          furyBodyGroup.add(drum);
+        });
+        furyBodyGroup.add(body, cabin, wind, turretRing, brushGuard);
+        addNpcGun(0, 2.66, -1.35, 1.20);
+      } else {
+        // CLASS 4: BAJA TROPHY TRUCK (Wide-Fender Lifted Pickup + Slanted Bed + Dual Spare Tires + Roof Gun Pod)
+        furyClass = 'TROPHY_TRUCK';
+        furyWheelScale = 1.34;
+        const lower = new THREE.Mesh(new THREE.BoxGeometry(2.62, 0.78, 5.25), bodyPaintMat);
+        lower.position.set(0, 0.98, -1.68);
+        const cab = new THREE.Mesh(new THREE.BoxGeometry(2.26, 0.84, 1.95), bodyPaintMat);
+        cab.position.set(0, 1.76, -2.05);
+        const wind = new THREE.Mesh(new THREE.BoxGeometry(2.14, 0.58, 0.12), darkGlassMat);
+        wind.rotation.x = -0.34;
+        wind.position.set(0, 1.78, -3.08);
+        const bedWallL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.62, 2.15), rustSteel);
+        bedWallL.position.set(-1.18, 1.48, -0.05);
+        const bedWallR = bedWallL.clone();
+        bedWallR.position.x = 1.18;
+        [-0.46, 0.46].forEach((sx) => {
+          const sp = new THREE.Mesh(new THREE.TorusGeometry(0.44, 0.18, 10, 16), tireTreadMat);
+          sp.rotation.x = 0.52;
+          sp.position.set(sx, 1.56, 0.15);
+          furyBodyGroup.add(sp);
+        });
+        const bullBar = new THREE.Mesh(new THREE.BoxGeometry(2.74, 0.44, 0.34), rustSteel);
+        bullBar.position.set(0, 0.78, -4.42);
+        furyBodyGroup.add(lower, cab, wind, bedWallL, bedWallR, bullBar);
+        addNpcGun(-0.56, 2.30, -2.10, 1.05);
+        addNpcGun(0.56, 2.30, -2.10, 1.05);
+      }
+      armorGroup.add(furyBodyGroup);
     }
-    // v11.0 Glamis / Silver Lake Tall Flexible Orange Safety Whip Flag (for Fury World dunes!)
-    const whipPivot = new THREE.Group();
-    whipPivot.position.set(carW * 0.44, 0.88, carLen * 0.36);
-    const whipPole = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.018, 0.032, 3.4, 6),
-      new THREE.MeshStandardMaterial({ color: 0xe6e8ec, roughness: 0.4, metalness: 0.25 })
-    );
-    whipPole.position.y = 1.7;
-    const flagShape = new THREE.BufferGeometry();
-    flagShape.setAttribute('position', new THREE.Float32BufferAttribute([
-      0, 3.35, 0,   0, 2.75, 0,   0, 3.05, 0.85
-    ], 3));
-    flagShape.computeVertexNormals();
-    const whipFlagMesh = new THREE.Mesh(
-      flagShape,
-      new THREE.MeshBasicMaterial({ color: 0xff5a12, side: THREE.DoubleSide })
-    );
-    const whipTip = new THREE.Mesh(
-      new THREE.SphereGeometry(0.055, 6, 6),
-      new THREE.MeshBasicMaterial({ color: 0xff8822 })
-    );
-    whipTip.position.y = 3.42;
-    whipPivot.add(whipPole, whipFlagMesh, whipTip);
-    armorGroup.add(whipPivot);
 
     armorGroup.visible = false;
     group.add(armorGroup);
@@ -1990,7 +2170,8 @@
       wheels, flames, brakeLight, brakeHalos: [brakeHaloL, brakeHaloR],
       bodyPaintMat, accentTrimMat, raceLiveryTex, deathLiveryTex,
       baseColor: paintHex, rustColor: prof.rust,
-      turretGroup: armorGroup, muzzleSprites, muzzleLight, whipPivot
+      raceShellGroup, furyBodyGroup, furyWheelScale, furyClass, furyTintHex,
+      turretGroup: armorGroup, muzzleSprites, muzzleLight, whipPivot: null
     };
     return group;
   }
@@ -2114,7 +2295,7 @@
   const sceneryGroup = new THREE.Group();
   scene.add(sceneryGroup);
 
-  const OW_RADIUS = 2320;
+  const OW_RADIUS = 2740;
   const openWorldGroup = new THREE.Group();
   openWorldGroup.visible = false;
   scene.add(openWorldGroup);
@@ -2126,40 +2307,57 @@
   function getDesertHeight(x, z) {
     const distC = Math.hypot(x, z);
     const flatBlend = Math.min(1, Math.max(0, (distC - 58) / 95));
-    // v10.8 Massive 4.8km Glamis / Buttercup Open Dunes: Sweeping Climbable Bowls, Multi-Hill Crests & Natural Jump Ridges!
+    // v11.7 Massive 6.4km Glamis Open Dunes: 9 Huge Natural Jump Crests + Climbable Giant Outer Dune you drive UP & OVER into an outer valley!
     const macroWave = Math.sin(x * 0.0032 + 0.4) * Math.cos(z * 0.0035 - 0.3) * 24.0;
-    const ridge1 = (1.0 - Math.abs(Math.sin(x * 0.0058 + z * 0.0042))) * 14.5 - 5.5;
-    const ridge2 = Math.sin((x - z) * 0.0105) * Math.cos((x + z) * 0.0078) * 6.4;
+    const ridge1 = (1.0 - Math.abs(Math.sin(x * 0.0058 + z * 0.0042))) * 15.5 - 5.5;
+    const ridge2 = Math.sin((x - z) * 0.0105) * Math.cos((x + z) * 0.0078) * 6.8;
     const microRipple = Math.sin(x * 0.024 + z * 0.015) * 0.95;
-    // v11.4: 6 HUGE Natural Glamis Dune Jump Crests & Drop Bowls ("butterfly in stomach" natural terrain jumps!)
-    const j1D = Math.hypot((x - 0) * 0.68, z + 205);
-    const j1  = j1D < 110 ? Math.pow(Math.cos((j1D / 110) * Math.PI * 0.5), 1.35) * 38.0 : 0;
-    const j2D = Math.hypot((x - 420) * 0.62, (z + 360) * 0.78);
-    const j2  = j2D < 145 ? Math.pow(Math.cos((j2D / 145) * Math.PI * 0.5), 1.30) * 44.0 : 0;
-    const j3D = Math.hypot((x + 480) * 0.65, (z - 280) * 0.72);
-    const j3  = j3D < 155 ? Math.pow(Math.cos((j3D / 155) * Math.PI * 0.5), 1.32) * 46.0 : 0;
-    const j4D = Math.hypot((x + 290) * 0.62, (z + 650) * 0.70);
-    const j4  = j4D < 165 ? Math.pow(Math.cos((j4D / 165) * Math.PI * 0.5), 1.30) * 50.0 : 0;
-    const j5D = Math.hypot((x - 240) * 0.72, (z - 520) * 0.64);
-    const j5  = j5D < 140 ? Math.pow(Math.cos((j5D / 140) * Math.PI * 0.5), 1.28) * 42.0 : 0;
-    const j6D = Math.hypot((x - 860) * 0.58, (z - 120) * 0.66);
-    const j6  = j6D < 185 ? Math.pow(Math.cos((j6D / 185) * Math.PI * 0.5), 1.26) * 54.0 : 0;
-    // Deep sweeping landing bowls right behind major crests for real stomach-drop sensation!
-    const b1D = Math.hypot(x - 0, z + 335);
-    const bowl1 = b1D < 95 ? -Math.pow(Math.cos((b1D / 95) * Math.PI * 0.5), 1.5) * 14.0 : 0;
-    const b2D = Math.hypot(x - 420, z + 510);
-    const bowl2 = b2D < 110 ? -Math.pow(Math.cos((b2D / 110) * Math.PI * 0.5), 1.5) * 16.0 : 0;
-    const dunes = (macroWave + ridge1 + ridge2 + microRipple) * flatBlend + j1 + j2 + j3 + j4 + j5 + j6 + bowl1 + bowl2;
-    // v11.6: Continuous natural desert canyon rim that sweeps seamlessly up into the background sandstone cliffs (ZERO 90s rock cones!)
-    let rim = 0;
-    if (distC > 1820) {
-      const t = Math.min(1, (distC - 1820) / 560);
-      const ang = Math.atan2(z, x);
+    // 9 HUGE Natural Glamis Sand-Dune Jump Crests & Drop Bowls!
+    const j1D = Math.hypot((x - 0) * 0.66, z + 215);
+    const j1  = j1D < 120 ? Math.pow(Math.cos((j1D / 120) * Math.PI * 0.5), 1.28) * 48.0 : 0;
+    const j2D = Math.hypot((x - 420) * 0.60, (z + 360) * 0.74);
+    const j2  = j2D < 155 ? Math.pow(Math.cos((j2D / 155) * Math.PI * 0.5), 1.25) * 56.0 : 0;
+    const j3D = Math.hypot((x + 480) * 0.62, (z - 280) * 0.70);
+    const j3  = j3D < 165 ? Math.pow(Math.cos((j3D / 165) * Math.PI * 0.5), 1.25) * 58.0 : 0;
+    const j4D = Math.hypot((x + 290) * 0.60, (z + 650) * 0.68);
+    const j4  = j4D < 175 ? Math.pow(Math.cos((j4D / 175) * Math.PI * 0.5), 1.24) * 64.0 : 0;
+    const j5D = Math.hypot((x - 240) * 0.70, (z - 520) * 0.62);
+    const j5  = j5D < 150 ? Math.pow(Math.cos((j5D / 150) * Math.PI * 0.5), 1.24) * 54.0 : 0;
+    const j6D = Math.hypot((x - 860) * 0.56, (z - 120) * 0.64);
+    const j6  = j6D < 195 ? Math.pow(Math.cos((j6D / 195) * Math.PI * 0.5), 1.22) * 68.0 : 0;
+    const j7D = Math.hypot((x + 880) * 0.58, (z + 240) * 0.64);
+    const j7  = j7D < 185 ? Math.pow(Math.cos((j7D / 185) * Math.PI * 0.5), 1.22) * 66.0 : 0;
+    const j8D = Math.hypot((x - 160) * 0.60, (z - 980) * 0.66);
+    const j8  = j8D < 200 ? Math.pow(Math.cos((j8D / 200) * Math.PI * 0.5), 1.20) * 72.0 : 0;
+    const j9D = Math.hypot((x - 1020) * 0.58, (z + 680) * 0.62);
+    const j9  = j9D < 190 ? Math.pow(Math.cos((j9D / 190) * Math.PI * 0.5), 1.22) * 64.0 : 0;
+    // Deep sweeping landing bowls right behind major crests for real stomach-drop air!
+    const b1D = Math.hypot(x - 0, z + 355);
+    const bowl1 = b1D < 105 ? -Math.pow(Math.cos((b1D / 105) * Math.PI * 0.5), 1.45) * 16.0 : 0;
+    const b2D = Math.hypot(x - 420, z + 525);
+    const bowl2 = b2D < 120 ? -Math.pow(Math.cos((b2D / 120) * Math.PI * 0.5), 1.45) * 18.0 : 0;
+    const b3D = Math.hypot(x + 480, z - 445);
+    const bowl3 = b3D < 120 ? -Math.pow(Math.cos((b3D / 120) * Math.PI * 0.5), 1.45) * 18.0 : 0;
+    const b4D = Math.hypot(x - 160, z - 1170);
+    const bowl4 = b4D < 130 ? -Math.pow(Math.cos((b4D / 130) * Math.PI * 0.5), 1.45) * 20.0 : 0;
+    const dunes = (macroWave + ridge1 + ridge2 + microRipple) * flatBlend + j1 + j2 + j3 + j4 + j5 + j6 + j7 + j8 + j9 + bowl1 + bowl2 + bowl3 + bowl4;
+
+    // v11.7: Giant Climbable Outer Dune Ring (peaks at r=2180, drops OVER THE CREST into wide outer sand valley r=2180..2660, far canyon wall r=2660..3180!)
+    const ang = Math.atan2(z, x);
+    const duneUndul = 1.0 + 0.14 * Math.sin(ang * 7.0 + 0.5) + 0.08 * Math.cos(ang * 13.0 - 0.9);
+    let outerDune = 0;
+    if (distC > 1720 && distC < 2660) {
+      const u = (distC - 1720) / (2660 - 1720); // 0 at base, 0.49 at crest (~2180), 1.0 at outer valley floor
+      outerDune = Math.pow(Math.sin(u * Math.PI), 1.35) * 108.0 * duneUndul;
+    }
+    let farCanyon = 0;
+    if (distC > 2660) {
+      const t = Math.min(1, (distC - 2660) / 520);
       const mesaUndul = 1.0 + 0.18 * Math.sin(ang * 9.0 + 0.7) + 0.12 * Math.cos(ang * 15.0 - 1.1);
       const terrace = Math.sin(t * Math.PI * 5.0) * 4.5 * t;
-      rim = (Math.pow(t, 1.85) * 185.0 * mesaUndul) + terrace;
+      farCanyon = (Math.pow(t, 1.75) * 210.0 * mesaUndul) + terrace;
     }
-    return dunes + rim;
+    return dunes + outerDune + farCanyon;
   }
 
   function makeGlamisSandTextures() {
@@ -2265,14 +2463,14 @@
     const glamisSandTex = tLoader.load('assets/textures/tex_glamis_real_sand_albedo.jpg');
     glamisSandTex.colorSpace = THREE.SRGBColorSpace;
     glamisSandTex.wrapS = glamisSandTex.wrapT = THREE.RepeatWrapping;
-    glamisSandTex.repeat.set(136, 136);
+    glamisSandTex.repeat.set(176, 176);
     glamisSandTex.anisotropy = 8;
     const glamisSandNrm = tLoader.load('assets/textures/tex_glamis_real_sand_normal.jpg');
     glamisSandNrm.wrapS = glamisSandNrm.wrapT = THREE.RepeatWrapping;
-    glamisSandNrm.repeat.set(136, 136);
+    glamisSandNrm.repeat.set(176, 176);
     glamisSandNrm.anisotropy = 8;
 
-    const gGeo = new THREE.PlaneGeometry(4800, 4800, 220, 220);
+    const gGeo = new THREE.PlaneGeometry(6400, 6400, 256, 256);
     gGeo.rotateX(-Math.PI / 2);
     const gPos = gGeo.attributes.position;
     const gColors = new Float32Array(gPos.count * 3);
@@ -2281,7 +2479,7 @@
       const gy = getDesertHeight(gx, gz);
       gPos.setY(i, gy);
       const dc = Math.hypot(gx, gz);
-      const rockBlend = Math.min(1, Math.max(0, (dc - 1860) / 360));
+      const rockBlend = Math.min(1, Math.max(0, (dc - 2640) / 380));
       // Warm golden sand in dunes -> natural terracotta/red-sandstone cliff wall at outer canyon rim
       gColors[i * 3 + 0] = 1.00 - rockBlend * 0.14;
       gColors[i * 3 + 1] = 0.96 - rockBlend * 0.30;
@@ -2439,7 +2637,7 @@
 
     // v11.6: Removed all 6 tilted overpass ramps, all 72 popped-up 90s border rock boxes, and all 24 colorful Wii supply crates!
     // Replace with 14 grounded, weathered, realistic desert car wrecks & tire/scrap debris nestled naturally in the sand.
-    const tireRubberMat = new THREE.MeshStandardMaterial({ color: 0x1c1c1e, roughness: 0.94, metalness: 0.06 });
+    const tireRubberMat = new THREE.MeshStandardMaterial({ map: carbonWeaveTex, color: 0x1e2024, roughness: 0.92, metalness: 0.06 });
     const charredSteelMat = new THREE.MeshStandardMaterial({
       map: armoredSteelTex, normalMap: armoredSteelNrm, normalScale: new THREE.Vector2(0.85, 0.85),
       color: 0x4b382c, roughness: 0.78, metalness: 0.42
@@ -3600,7 +3798,18 @@
       if (!car || !car.userData || !car.userData.bodyPaintMat) return;
       const ud = car.userData;
       ud.bodyPaintMat.map = isDeath ? ud.deathLiveryTex : ud.raceLiveryTex;
-      ud.bodyPaintMat.color.setHex(0xffffff);
+      ud.bodyPaintMat.color.setHex(isDeath ? (ud.furyTintHex || 0xffffff) : 0xffffff);
+      if (ud.raceShellGroup && ud.furyBodyGroup) {
+        ud.raceShellGroup.visible = !isDeath;
+        ud.furyBodyGroup.visible = isDeath;
+      }
+      if (ud.wheels && ud.furyWheelScale && ud.furyWheelScale !== 1.0) {
+        const ws = isDeath ? ud.furyWheelScale : 1.0;
+        ud.wheels.forEach((w) => {
+          w.scale.set(ws, ws, ws);
+          w.position.y = 0.41 * ws;
+        });
+      }
       ud.bodyPaintMat.normalMap = null;
       // v10.8 High-Gloss Showroom Clearcoat on track cars + Satin-Gloss Armored Metallic on Fury World war-cars!
       ud.bodyPaintMat.roughness = isDeath ? 0.26 : 0.14;
@@ -3993,29 +4202,41 @@
           [-1, 1].forEach((side) => {
             const fx = w * (0.5 + side * 0.232) + vibX;
             const fy = h * 0.555 + vibY;
-            const rad = Math.min(w, h) * (0.075 + Math.random() * 0.035);
+            const rad = Math.min(w, h) * (0.088 + Math.random() * 0.042);
 
-            const grd = ctx.createRadialGradient(fx, fy, 3, fx, fy, rad);
-            grd.addColorStop(0, 'rgba(255,255,235,0.98)');
-            grd.addColorStop(0.30, 'rgba(255,200,60,0.88)');
-            grd.addColorStop(0.65, 'rgba(255,95,10,0.42)');
-            grd.addColorStop(1, 'rgba(255,40,0,0)');
-            ctx.fillStyle = grd;
-            ctx.beginPath(); ctx.arc(fx, fy, rad, 0, Math.PI * 2); ctx.fill();
-
-            ctx.fillStyle = 'rgba(255,245,180,0.92)';
-            ctx.beginPath();
-            const spikes = 7;
-            const rotOff = Math.random() * Math.PI;
-            for (let s = 0; s < spikes * 2; s++) {
-              const ang = rotOff + (s * Math.PI) / spikes;
-              const r = (s % 2 === 0) ? rad * (0.85 + Math.random() * 0.32) : rad * 0.22;
-              const px = fx + Math.cos(ang) * r;
-              const py = fy + Math.sin(ang) * r;
-              if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            // Real photographic gunsmoke puff behind muzzle flame (ZERO clip-art star polygons!)
+            if (smokePuffReady) {
+              ctx.save();
+              ctx.globalAlpha = 0.42;
+              ctx.translate(fx + side * 8, fy - 6);
+              ctx.rotate(Math.random() * Math.PI * 2);
+              const smSz = rad * 2.55;
+              ctx.drawImage(smokePuffImg, -smSz * 0.5, -smSz * 0.5, smSz, smSz);
+              ctx.restore();
             }
-            ctx.closePath();
-            ctx.fill();
+
+            // Warm volumetric heat glow
+            const grd = ctx.createRadialGradient(fx, fy, 4, fx, fy, rad * 1.15);
+            grd.addColorStop(0, 'rgba(255,248,215,0.86)');
+            grd.addColorStop(0.35, 'rgba(255,165,45,0.52)');
+            grd.addColorStop(1, 'rgba(255,60,0,0)');
+            ctx.fillStyle = grd;
+            ctx.beginPath(); ctx.arc(fx, fy, rad * 1.15, 0, Math.PI * 2); ctx.fill();
+
+            // Real photographic fire_explosion.png layered muzzle burst
+            if (fireFlashReady) {
+              ctx.save();
+              ctx.globalCompositeOperation = 'lighter';
+              ctx.translate(fx, fy);
+              ctx.rotate(Math.random() * Math.PI * 2);
+              const flSz = rad * 2.35;
+              ctx.globalAlpha = 0.95;
+              ctx.drawImage(fireFlashImg, -flSz * 0.5, -flSz * 0.5, flSz, flSz);
+              ctx.rotate(1.1);
+              ctx.globalAlpha = 0.72;
+              ctx.drawImage(fireFlashImg, -flSz * 0.34, -flSz * 0.34, flSz * 0.68, flSz * 0.68);
+              ctx.restore();
+            }
 
             // Short perspective-foreshortened tracer bursts streaming straight OUTWARD down the road ahead!
             const tx = cx + side * 14 + (Math.random() - 0.5) * 16;
@@ -4580,9 +4801,14 @@
 
         const distFromC = Math.hypot(state.owX, state.owZ);
         if (distFromC > OW_RADIUS) {
-          const clampScale = OW_RADIUS / distFromC;
-          state.owX *= clampScale; state.owZ *= clampScale;
-          state.speed *= 0.96;
+          // Far outer canyon base past the climbable outer dune & backside valley: gently bank along the canyon wall
+          const nx = state.owX / distFromC, nz = state.owZ / distFromC;
+          state.owX = nx * OW_RADIUS; state.owZ = nz * OW_RADIUS;
+          const outwardDot = fwdX * nx + fwdZ * nz;
+          if (outwardDot > 0) {
+            state.owHeading += (state.steer >= 0 ? 1 : -1) * outwardDot * 1.4 * dt;
+            state.speed *= 0.985;
+          }
         }
 
         for (let oi = 0; oi < owObstacles.length; oi++) {
@@ -4599,12 +4825,12 @@
 
         const prevGroundY = state.owY;
         const groundY = getDesertHeight(state.owX, state.owZ);
-        const slopeAheadY = getDesertHeight(state.owX + fwdX * 6.0, state.owZ + fwdZ * 6.0) - groundY;
-        const slopeBehindY = groundY - getDesertHeight(state.owX - fwdX * 6.0, state.owZ - fwdZ * 6.0);
-        // Natural Glamis Dune-Crest Launch: blast up a sand hill and launch cleanly off the peak!
-        if (state.owY <= groundY + 0.65 && state.owVy <= 1.2 && state.speed > 26 && slopeBehindY > 0.65 && slopeAheadY < 0.05) {
-          state.owVy = Math.min(28.0, 9.5 + state.speed * 0.18 + slopeBehindY * 2.4);
-          state.camShake = Math.max(state.camShake, 0.18);
+        const slopeAheadY = getDesertHeight(state.owX + fwdX * 6.5, state.owZ + fwdZ * 6.5) - groundY;
+        const slopeBehindY = groundY - getDesertHeight(state.owX - fwdX * 6.5, state.owZ - fwdZ * 6.5);
+        // Natural Glamis Dune-Crest Launch: blast up ANY sand hill or the giant outer dune crest and fly clean over the top!
+        if (state.owY <= groundY + 0.75 && state.owVy <= 1.5 && state.speed > 22 && slopeBehindY > 0.45 && slopeAheadY < 0.08) {
+          state.owVy = Math.min(34.0, 11.0 + state.speed * 0.21 + slopeBehindY * 2.8);
+          state.camShake = Math.max(state.camShake, 0.20);
           showToast('MASSIVE DUNE AIR!');
         }
         for (let ri = 0; ri < owRamps.length; ri++) {
@@ -4788,32 +5014,71 @@
             if (rv.tagSp) updateWarriorTagHp(rv.tagSp, 1.0);
           }
         } else {
-          // v11.4: Realistic Fury rival tactics — varied orbit angles, evasive weave, rival separation & body roll!
-          const orbitDir = (ri % 2 === 0) ? 1 : -1;
-          const flankAng = state.time * (0.34 + (ri % 3) * 0.14) * orbitDir + ri * 1.35;
-          const orbitRad = 28 + (ri % 4) * 20;
-          let tgtX = state.owX + Math.cos(flankAng) * orbitRad;
-          let tgtZ = state.owZ + Math.sin(flankAng) * orbitRad;
-          // Rival-to-rival avoidance so war-rigs never clip through each other
+          // v11.7: Active Wasteland Vehicle Combat Battle AI — target acquisition (Player + NPC-vs-NPC), lead pursuit, burst gunfire & rockets!
+          rv.retargetTimer = (rv.retargetTimer || 0) - dt;
+          if (rv.retargetTimer <= 0 || (rv.targetIdx >= 0 && (!rivals[rv.targetIdx] || rivals[rv.targetIdx].hp <= 0))) {
+            rv.retargetTimer = 4.0 + Math.random() * 3.5;
+            // 60% hunt the player, 40% engage nearest live rival NPC so the whole desert is an active warzone!
+            if (Math.random() < 0.60) {
+              rv.targetIdx = -1; // player
+            } else {
+              let bestJ = -1, bestD = 9999;
+              for (let oj = 0; oj < rivals.length; oj++) {
+                if (oj === ri || rivals[oj].hp <= 0) continue;
+                const d = Math.hypot(rivals[oj].owX - rv.owX, rivals[oj].owZ - rv.owZ);
+                if (d < bestD) { bestD = d; bestJ = oj; }
+              }
+              rv.targetIdx = bestJ;
+            }
+          }
+
+          let tx = state.owX, tz = state.owZ, tvx = -Math.sin(state.owHeading) * state.speed, tvz = -Math.cos(state.owHeading) * state.speed;
+          if (rv.targetIdx >= 0 && rivals[rv.targetIdx] && rivals[rv.targetIdx].hp > 0) {
+            const tr = rivals[rv.targetIdx];
+            tx = tr.owX; tz = tr.owZ;
+            tvx = -Math.sin(tr.owHeading) * tr.owSpeed;
+            tvz = -Math.cos(tr.owHeading) * tr.owSpeed;
+          }
+          const distT = Math.hypot(tx - rv.owX, tz - rv.owZ);
+          const leadSec = Math.min(1.1, distT / 90.0);
+          const isRammer = (ri % 5 === 0 || ri % 5 === 3); // War-Rigs & SUV Gunships charge aggressively; Buggies/Interceptors flank & strafe
+          const strafeSign = (ri % 2 === 0) ? 1 : -1;
+          const perpX = distT > 1 ? -(tz - rv.owZ) / distT : 0;
+          const perpZ = distT > 1 ? (tx - rv.owX) / distT : 1;
+          const flankOffset = isRammer ? (distT < 26 ? 0 : 8 * strafeSign) : (distT < 34 ? 22 * strafeSign : 14 * strafeSign);
+          let tgtX = tx + tvx * leadSec + perpX * flankOffset;
+          let tgtZ = tz + tvz * leadSec + perpZ * flankOffset;
+
+          // Keep combat tightly centered within ~260m of the player so the battle stays intense
+          const distP = Math.hypot(rv.owX - state.owX, rv.owZ - state.owZ);
+          if (distP > 260) {
+            rv.targetIdx = -1;
+            tgtX = state.owX; tgtZ = state.owZ;
+          }
+
+          // Rival-to-rival soft separation (except when intentionally ramming target)
           for (let oj = 0; oj < rivals.length; oj++) {
-            if (oj === ri || rivals[oj].hp <= 0) continue;
+            if (oj === ri || rivals[oj].hp <= 0 || oj === rv.targetIdx) continue;
             const sdx = rv.owX - rivals[oj].owX, sdz = rv.owZ - rivals[oj].owZ;
             const sd = Math.hypot(sdx, sdz);
-            if (sd > 0.1 && sd < 14) { tgtX += (sdx / sd) * 18; tgtZ += (sdz / sd) * 18; }
+            if (sd > 0.1 && sd < 11) { tgtX += (sdx / sd) * 14; tgtZ += (sdz / sd) * 14; }
           }
+
           const desiredH = Math.atan2(-(tgtX - rv.owX), -(tgtZ - rv.owZ));
           let diff = desiredH - rv.owHeading;
           while (diff > Math.PI) diff -= Math.PI * 2;
           while (diff < -Math.PI) diff += Math.PI * 2;
-          const steerDelta = Math.max(-2.1 * dt, Math.min(2.1 * dt, diff * 2.4 * dt));
+          const maxTurn = (ri % 5 === 1 ? 2.85 : 2.35) * dt;
+          const steerDelta = Math.max(-maxTurn, Math.min(maxTurn, diff * 2.8 * dt));
           rv.owHeading += steerDelta;
           rv.bodyRoll = ((rv.bodyRoll || 0) * 0.85) + (-steerDelta * 6.5) * 0.15;
           const rfx = -Math.sin(rv.owHeading), rfz = -Math.cos(rv.owHeading);
-          const distP = Math.hypot(rv.owX - state.owX, rv.owZ - state.owZ);
-          const desiredSpd = distP > 120 ? 54 : (distP < 22 ? 28 + Math.sin(state.time * 2 + ri) * 6 : 38 + (ri % 4) * 4.5);
-          rv.owSpeed += (desiredSpd - rv.owSpeed) * Math.min(1, dt * 2.2);
+          const classTopSpd = [46, 56, 54, 48, 52][ri % 5];
+          const desiredSpd = distP > 170 ? classTopSpd + 14 : (distT < 18 && !isRammer ? 34 : classTopSpd);
+          rv.owSpeed += (desiredSpd - rv.owSpeed) * Math.min(1, dt * 2.6);
           rv.owX += rfx * rv.owSpeed * dt;
           rv.owZ += rfz * rv.owSpeed * dt;
+
           // Billowing golden sand rooster-tails behind every speeding NPC war-rig!
           if (rv.owSpeed > 18 && Math.random() < 0.35) {
             spawnVfx('smoke', rv.owX - rfx * 2.6, getDesertHeight(rv.owX, rv.owZ) + 0.4, rv.owZ - rfz * 2.6,
@@ -4821,25 +5086,61 @@
               1.6 + Math.random() * 0.7, 0.55, 0.42);
           }
           const rd = Math.hypot(rv.owX, rv.owZ);
-          if (rd > OW_RADIUS - 20) { rv.owX *= (OW_RADIUS - 20) / rd; rv.owZ *= (OW_RADIUS - 20) / rd; }
+          if (rd > OW_RADIUS - 35) { rv.owX *= (OW_RADIUS - 35) / rd; rv.owZ *= (OW_RADIUS - 35) / rd; }
 
+          // Active Burst Gunfire + Periodic Rockets with real fireExplosionTex NPC Muzzle Flashes!
           rv.owFireTimer -= dt;
-          if (state.running && rv.owFireTimer <= 0 && distP < 95 && distP > 14) {
-            const toPx = (state.owX - rv.owX) / distP, toPz = (state.owZ - rv.owZ) / distP;
-            if (toPx * rfx + toPz * rfz > 0.65) {
-              rv.owFireTimer = 1.8 + Math.random() * 1.6;
-              const em = new THREE.Mesh(tracerGeo, new THREE.MeshBasicMaterial({ color: 0xff6622 }));
-              const ey = getDesertHeight(rv.owX, rv.owZ) + 1.1;
-              em.position.set(rv.owX + rfx * 3.2, ey, rv.owZ + rfz * 3.2);
-              const spdE = 145;
-              em.lookAt(rv.owX + toPx * 30, ey, rv.owZ + toPz * 30);
-              scene.add(em);
-              projectiles.push({
-                type: 'enemy_bullet', fromPlayer: false, mesh: em,
-                x: rv.owX + rfx * 3.2, y: ey, z: rv.owZ + rfz * 3.2,
-                vx: toPx * spdE, vy: 0, vz: toPz * spdE, life: 1.1
-              });
+          rv.muzzleTimer = Math.max(0, (rv.muzzleTimer || 0) - dt);
+          if (state.running && rv.owFireTimer <= 0 && distT < 135 && distT > 10) {
+            const toTx = (tx - rv.owX) / Math.max(1, distT), toTz = (tz - rv.owZ) / Math.max(1, distT);
+            if (toTx * rfx + toTz * rfz > 0.52) {
+              const fireRocket = (Math.random() < 0.20 && distT > 28);
+              rv.owFireTimer = fireRocket ? (2.2 + Math.random() * 1.4) : (0.75 + Math.random() * 0.85);
+              rv.muzzleTimer = 0.16;
+              const ey = getDesertHeight(rv.owX, rv.owZ) + (ri % 5 === 0 || ri % 5 === 3 ? 2.4 : 1.4);
+              const ty = getDesertHeight(tx, tz) + 1.1;
+              if (fireRocket) {
+                const rm = new THREE.Mesh(missileGeo, new THREE.MeshBasicMaterial({ color: 0xff5511 }));
+                rm.position.set(rv.owX + rfx * 3.4, ey, rv.owZ + rfz * 3.4);
+                const rSpd = 88;
+                const d3 = Math.max(1, Math.hypot(tx - rv.owX, ty - ey, tz - rv.owZ));
+                projectiles.push({
+                  type: 'enemy_missile', fromPlayer: false, ownerIdx: ri, mesh: rm,
+                  x: rv.owX + rfx * 3.4, y: ey, z: rv.owZ + rfz * 3.4,
+                  vx: ((tx - rv.owX) / d3) * rSpd, vy: ((ty - ey) / d3) * rSpd, vz: ((tz - rv.owZ) / d3) * rSpd,
+                  life: 2.4, speed: rSpd
+                });
+                scene.add(rm);
+              } else {
+                // 2-round rapid fiery tracer burst
+                for (let b = 0; b < 2; b++) {
+                  const spread = (Math.random() - 0.5) * 0.05;
+                  const bx = toTx * Math.cos(spread) - toTz * Math.sin(spread);
+                  const bz = toTx * Math.sin(spread) + toTz * Math.cos(spread);
+                  const em = new THREE.Mesh(tracerGeo, new THREE.MeshBasicMaterial({ color: 0xffaa33 }));
+                  const sx = rv.owX + rfx * (3.2 + b * 2.2), sz = rv.owZ + rfz * (3.2 + b * 2.2);
+                  em.position.set(sx, ey, sz);
+                  const spdE = 158;
+                  const vyE = ((ty - ey) / Math.max(1, distT)) * spdE;
+                  em.lookAt(sx + bx * 30, ey + vyE * 0.2, sz + bz * 30);
+                  scene.add(em);
+                  projectiles.push({
+                    type: 'enemy_bullet', fromPlayer: false, ownerIdx: ri, mesh: em,
+                    x: sx, y: ey, z: sz,
+                    vx: bx * spdE, vy: vyE, vz: bz * spdE, life: 1.05
+                  });
+                }
+              }
             }
+          }
+          // Flash NPC 3D fireExplosionTex muzzle sprites!
+          if (rv.mesh.userData.muzzleSprites && rv.mesh.userData.muzzleSprites.length) {
+            const mOn = (rv.muzzleTimer || 0) > 0;
+            rv.mesh.userData.muzzleSprites.forEach((mf) => {
+              mf.material.opacity = mOn ? (0.85 + Math.random() * 0.15) : 0;
+              const sc = 1.4 + Math.random() * 0.9;
+              mf.scale.set(sc, sc, 1);
+            });
           }
         }
 
@@ -4888,7 +5189,7 @@
         pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.z += pr.vz * dt;
         pr.mesh.position.set(pr.x, pr.y, pr.z);
         pr.mesh.lookAt(pr.x + pr.vx, pr.y + pr.vy, pr.z + pr.vz);
-        if (pr.type === 'missile' && Math.random() < 0.85) {
+        if ((pr.type === 'missile' || pr.type === 'enemy_missile') && Math.random() < 0.85) {
           spawnVfx('fire', pr.x, pr.y, pr.z, 0, 0.8, 0, 1.1, 0.25, 0.85);
           spawnVfx('smoke', pr.x, pr.y, pr.z, 0, 1.1, 0, 1.3, 0.45, 0.5);
         }
@@ -4921,11 +5222,33 @@
               break;
             }
           }
-        } else if (state.running && Math.hypot(state.owX - pr.x, state.owZ - pr.z) < 3.0) {
-          hit = true;
-          state.owArmor = Math.max(15, state.owArmor - 6);
-          state.camShake = Math.max(state.camShake, 0.22);
-          spawnVfx('fire', pr.x, pr.y, pr.z, 0, 1.2, 0, 1.0, 0.22, 0.8);
+        } else if (state.running) {
+          if (Math.hypot(state.owX - pr.x, state.owZ - pr.z) < (pr.type === 'enemy_missile' ? 4.4 : 3.2)) {
+            hit = true;
+            state.owArmor = Math.max(15, state.owArmor - (pr.type === 'enemy_missile' ? 14 : 5));
+            state.camShake = Math.max(state.camShake, pr.type === 'enemy_missile' ? 0.42 : 0.22);
+            if (pr.type === 'enemy_missile') triggerCrashExplosion(pr.x, pr.y, pr.z);
+            else spawnVfx('fire', pr.x, pr.y, pr.z, 0, 1.2, 0, 1.2, 0.24, 0.85);
+          } else {
+            // NPC-vs-NPC combat hits & explosions!
+            for (let ri = 0; ri < rivals.length; ri++) {
+              if (ri === pr.ownerIdx) continue;
+              const rv = rivals[ri];
+              if (rv.hp <= 0) continue;
+              if (Math.hypot(rv.owX - pr.x, rv.owZ - pr.z) < (pr.type === 'enemy_missile' ? 4.8 : 3.4)) {
+                hit = true;
+                rv.hp = Math.max(0, rv.hp - (pr.type === 'enemy_missile' ? 65 : 18));
+                rv.targetIdx = pr.ownerIdx; // retaliate against attacker!
+                if (rv.tagSp) updateWarriorTagHp(rv.tagSp, rv.hp / 100);
+                spawnVfx('fire', pr.x, pr.y, pr.z, 0, 1.4, 0, 1.4, 0.24, 0.9);
+                if (rv.hp <= 0) {
+                  rv.burnTimer = 6.0; rv.spinVel = (Math.random() > 0.5 ? 1 : -1) * 14;
+                  triggerCrashExplosion(pr.x, pr.y, pr.z);
+                }
+                break;
+              }
+            }
+          }
         }
         if (hit || pr.life <= 0) {
           scene.remove(pr.mesh);
